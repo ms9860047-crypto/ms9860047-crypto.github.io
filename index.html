@@ -1,216 +1,530 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MiJen Frozen</title>
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=4">
-</head>
-
-<body>
-
-<header>
-    <div class="header-content">
-        <img class="brand-logo" src="mijen-logo.png" alt="MiJen Frozen, marcianos que alegran tu día">
-        <div class="header-copy">
-            <h1 class="visually-hidden">MiJen Frozen</h1>
-            <p>Control de costos, inventario y ventas</p>
-        </div>
-        <span class="header-label">GESTIÓN DIARIA</span>
-    </div>
-</header>
-
-<div class="container">
-
-    <section class="card cloud-card wide-card">
-        <h2>☁️ Cuenta y sincronización</h2>
-        <p id="estadoNube" class="hint" aria-live="polite">Preparando sincronización en la nube...</p>
-        <div id="formularioNube" hidden>
-            <div class="form-grid">
-                <input type="email" id="correoNube" autocomplete="email" placeholder="Correo electrónico">
-                <input type="password" id="claveNube" autocomplete="current-password" placeholder="Contraseña (mínimo 6 caracteres)">
-            </div>
-            <div class="form-actions">
-                <button onclick="iniciarSesionNube()">Iniciar sesión</button>
-                <button class="secondary-button" onclick="crearCuentaNube()">Crear cuenta</button>
-            </div>
-        </div>
-        <button id="cerrarSesionNubeBtn" class="secondary-button" onclick="cerrarSesionNube()" hidden>Cerrar sesión</button>
-        <p class="hint">Usa la misma cuenta en todos tus dispositivos para ver los mismos datos.</p>
-    </section>
-
-    <section class="card dashboard-card wide-card requires-account" hidden>
-        <h2>📊 Dashboard</h2>
-        <p id="fechaDashboard" class="dashboard-date"></p>
-        <div id="dashboardInfo" class="metric-grid"></div>
-        <div class="dashboard-periods" id="dashboardPeriodos"></div>
-        <div class="flavors-overview">
-            <h3>Stock y costo por sabor</h3>
-            <div id="tarjetasSabores" class="flavor-grid"></div>
-        </div>
-        <div class="dashboard-alerts">
-            <h3>Alertas de inventario</h3>
-            <div id="alertasInventario" class="alerts-list" aria-live="polite"></div>
-        </div>
-    </section>
-
-    <section class="card backup-card wide-card requires-account" hidden>
-        <h2>💾 Respaldo de datos</h2>
-        <p class="hint">Descarga una copia JSON o importa una copia para reemplazar los datos actuales.</p>
-        <div class="form-actions">
-            <button onclick="exportarRespaldo()">Descargar respaldo</button>
-            <label class="button file-button" for="archivoRespaldo">Importar respaldo</label>
-            <input id="archivoRespaldo" type="file" accept="application/json,.json" hidden onchange="importarRespaldo(event)">
-        </div>
-        <p id="estadoRespaldo" class="hint" aria-live="polite"></p>
-    </section>
-
-    <section class="card inventory-card requires-account" hidden>
-        <h2>📦 Inventario</h2>
-
-        <div class="form-grid">
-            <input type="text" id="nombreInsumo" placeholder="Nombre del insumo">
-            <input type="number" id="cantidadInsumo" min="0.01" step="any" placeholder="Cantidad en stock">
-            <input type="text" id="unidadInsumo" placeholder="Unidad (g, ml, unidad)">
-            <input type="number" id="precioInsumo" min="0" step="0.01" placeholder="Costo total del stock">
-            <input type="number" id="stockMinimo" min="0" step="any" placeholder="Alerta si baja de">
-        </div>
-        <div class="form-actions">
-            <button id="guardarInsumoBtn" onclick="guardarInsumo()">Agregar Insumo</button>
-            <button class="secondary-button" id="cancelarInsumoBtn" onclick="cancelarEdicion('inventario')" hidden>Cancelar</button>
-        </div>
-
-        <table>
-            <thead>
-                <tr>
-                    <th>Insumo</th>
-                    <th>Cantidad</th>
-                    <th>Unidad</th>
-                    <th>Costo</th>
-                    <th>Mínimo</th>
-                    <th>Acciones</th>
-                </tr>
-            </thead>
-
-            <tbody id="tablaInventario"></tbody>
-        </table>
-    </section>
-
-    <section class="card expenses-card requires-account" hidden>
-        <h2>🧾 Gastos operativos</h2>
-        <div class="form-grid">
-            <input type="text" id="nombreGasto" placeholder="Concepto (luz, agua, transporte...)">
-            <input type="number" id="montoGasto" min="0" step="0.01" placeholder="Monto (S/)">
-            <input type="date" id="fechaGasto" aria-label="Fecha del gasto">
-        </div>
-        <div class="form-actions">
-            <button id="guardarGastoBtn" onclick="guardarGasto()">Registrar Gasto</button>
-            <button class="secondary-button" id="cancelarGastoBtn" onclick="cancelarEdicion('gastos')" hidden>Cancelar</button>
-        </div>
-        <table>
-            <thead><tr><th>Concepto</th><th>Fecha</th><th>Monto</th><th>Acciones</th></tr></thead>
-            <tbody id="tablaGastos"></tbody>
-        </table>
-    </section>
-
-    <section class="card flavors-card requires-account" hidden>
-        <h2>🍓 Gestión de Sabores</h2>
-
-        <input type="text" id="nuevoSabor" placeholder="Nombre del sabor">
-        <button onclick="agregarSabor()">
-            Agregar Sabor
-        </button>
-        <ul id="listaSabores"></ul>
-    </section>
-
-    <section class="card recipes-card requires-account" hidden>
-        <h2>🧪 Recetas por unidad</h2>
-        <p class="hint">Indica cuánto de cada insumo se usa para preparar un marciano. Usa la misma unidad del inventario.</p>
-        <div class="form-grid">
-            <select id="saborReceta" aria-label="Sabor de la receta"></select>
-            <select id="insumoReceta" aria-label="Insumo de la receta"></select>
-            <input type="number" id="cantidadReceta" min="0.001" step="any" placeholder="Cantidad por unidad">
-        </div>
-        <div class="form-actions">
-            <button id="guardarRecetaBtn" onclick="guardarReceta()">Agregar a receta</button>
-            <button class="secondary-button" id="cancelarRecetaBtn" onclick="cancelarEdicion('recetas')" hidden>Cancelar</button>
-        </div>
-        <table>
-            <thead><tr><th>Sabor</th><th>Insumo</th><th>Cantidad por unidad</th><th>Acciones</th></tr></thead>
-            <tbody id="tablaRecetas"></tbody>
-        </table>
-    </section>
-
-    <section class="card production-card wide-card requires-account" hidden>
-        <h2>🏭 Producción</h2>
-        <div class="form-grid">
-            <select id="saborProduccion" aria-label="Sabor producido"></select>
-            <input type="number" id="cantidadProducida" min="1" step="1" placeholder="Unidades producidas">
-            <input type="date" id="fechaProduccion" aria-label="Fecha de producción">
-        </div>
-        <div class="form-actions">
-            <button id="guardarProduccionBtn" onclick="guardarProduccion()">Registrar Producción</button>
-            <button class="secondary-button" id="cancelarProduccionBtn" onclick="cancelarEdicion('producciones')" hidden>Cancelar</button>
-        </div>
-        <h3>Stock de producto terminado</h3>
-        <table>
-            <thead><tr><th>Sabor</th><th>Producidos</th><th>Vendidos</th><th>Disponibles</th></tr></thead>
-            <tbody id="tablaStockProductos"></tbody>
-        </table>
-        <h3>Historial de producción</h3>
-        <table>
-            <thead><tr><th>Fecha</th><th>Sabor</th><th>Unidades</th><th>Costo total</th><th>Acciones</th></tr></thead>
-            <tbody id="tablaProduccion"></tbody>
-        </table>
-    </section>
-
-    <section class="card pricing-card requires-account" hidden>
-        <h2>🧮 Costeo automático y precio recomendado</h2>
-        <p class="hint">El costo unitario se calcula con los insumos consumidos en producción.</p>
-        <div class="form-grid">
-            <label for="recargoPrecio">Recargo sobre costo (%)</label>
-            <input type="number" id="recargoPrecio" min="0" max="1000" step="5" value="150" oninput="renderCostos()">
-        </div>
-        <table>
-            <thead><tr><th>Sabor</th><th>Costo unitario</th><th>Precio recomendado</th><th>Ganancia estimada</th></tr></thead>
-            <tbody id="tablaCostos"></tbody>
-        </table>
-    </section>
-
-    <section class="card sales-card requires-account" hidden>
-        <h2>💰 Registro de Ventas</h2>
-        <div class="form-grid">
-            <select id="saborVenta" aria-label="Sabor vendido"></select>
-            <input type="number" id="ventaCantidad" min="1" step="1" placeholder="Cantidad vendida">
-            <input type="number" id="ventaPrecio" min="0" step="0.01" placeholder="Precio por unidad (S/)">
-            <input type="date" id="fechaVenta" aria-label="Fecha de venta">
-        </div>
-        <div class="form-actions">
-            <button id="guardarVentaBtn" onclick="registrarVenta()">Registrar Venta</button>
-            <button class="secondary-button" id="cancelarVentaBtn" onclick="cancelarEdicion('ventas')" hidden>Cancelar</button>
-        </div>
-        <div id="ventasInfo"></div>
-        <table>
-            <thead><tr><th>Fecha</th><th>Sabor</th><th>Unidades</th><th>Ingreso</th><th>Costo</th><th>Ganancia</th><th>Acciones</th></tr></thead>
-            <tbody id="tablaVentas"></tbody>
-        </table>
-    </section>
-
-    <section class="card profit-card wide-card requires-account" hidden>
-        <h2>📈 Ganancia neta</h2>
-        <p class="hint">Ganancia = ventas - costo de los productos vendidos - gastos operativos registrados.</p>
-        <div id="gananciasInfo" class="report-grid"></div>
-    </section>
-
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase-config.js"></script>
-<script src="app.js?v=2"></script>
-
-</body>
-</html>
+<!DOCTYPE html><html lang="es"><head><meta charSet="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"/><meta http-equiv="X-UA-Compatible" content="IE=edge"/><meta name="theme-color" content="#FFF8F0"/><title>Dulce Recetario · 143 recetas de postres caseros</title><meta name="description" content="143 recetas de postres fáciles y caseros: pasteles, tartas, galletas, chocolate, helados, postres sin horno y veganos, con ingredientes, pasos y consejos."/><meta name="application-name" content="Dulce Recetario"/><meta property="og:title" content="Dulce Recetario · 143 recetas de postres caseros"/><meta property="og:description" content="143 recetas de postres fáciles y caseros: pasteles, tartas, galletas, chocolate, helados, postres sin horno y veganos, con ingredientes, pasos y consejos."/><meta property="og:site_name" content="Dulce Recetario"/><meta property="og:locale" content="es_ES"/><meta property="og:type" content="website"/><link rel="icon" href="/favicon.ico"/><link rel="preload" href="/_expo/static/css/global-87fd0564cfa78f37afcb8d7603e15d75.css" as="style"/><link rel="preload" href="/_expo/static/js/web/__expo-metro-runtime-a75cbb0a3bb0b930e7b6db73a09a7b53.js" as="script"/><link rel="preload" href="/_expo/static/js/web/_layout-a02850c34f47626ca3d5dd73c7155dd0.js" as="script"/><link rel="preload" href="/_expo/static/js/web/_layout-e57d5d44d6512efd1a354f0e43592c4f.js" as="script"/><link rel="preload" href="/_expo/static/js/web/index-dfe6e37b023a952a648189bebaaa052c.js" as="script"/><link rel="preload" href="/_expo/static/js/web/__common-858af831356c0d637b9e41b64d05d886.js" as="script"/><link rel="preload" href="/_expo/static/js/web/entry-e82b9f2dbf117f65197b681d0c9c87fe.js" as="script"/><link rel="preload" href="/assets/node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Ionicons.b4eb097d35f44ed943676fd56f6bdc51.ttf" as="font" crossorigin=""/><style id="expo-reset">#root,body,html{height:100%}body{overflow:hidden}#root{display:flex}</style><style>html,body{background-color:#FFF8F0;}</style><style id="react-native-stylesheet">[stylesheet-group="0"]{}
+body{margin:0;}
+button::-moz-focus-inner,input::-moz-focus-inner{border:0;padding:0;}
+html{-ms-text-size-adjust:100%;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:rgba(0,0,0,0);}
+input::-webkit-search-cancel-button,input::-webkit-search-decoration,input::-webkit-search-results-button,input::-webkit-search-results-decoration{display:none;}
+[stylesheet-group="1"]{}
+.css-11aywtz{-moz-appearance:textfield;-webkit-appearance:none;background-color:rgba(0,0,0,0.00);border-bottom-left-radius:0px;border-bottom-right-radius:0px;border-top-left-radius:0px;border-top-right-radius:0px;border:0 solid black;box-sizing:border-box;font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;margin:0px;padding:0px;resize:none;}
+.css-146c3p1{background-color:rgba(0,0,0,0.00);border:0 solid black;box-sizing:border-box;color:rgba(0,0,0,1.00);display:inline;font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;list-style:none;margin:0px;padding:0px;position:relative;text-align:start;text-decoration:none;white-space:pre-wrap;word-wrap:break-word;}
+.css-1jxf684{background-color:rgba(0,0,0,0.00);border:0 solid black;box-sizing:border-box;color:inherit;display:inline;font:inherit;list-style:none;margin:0px;padding:0px;position:relative;text-align:inherit;text-decoration:none;white-space:inherit;word-wrap:break-word;}
+.css-9pa8cd{bottom:0px;height:100%;left:0px;opacity:0;position:absolute;right:0px;top:0px;width:100%;z-index:-1;}
+.css-g5y9jx{align-content:flex-start;align-items:stretch;background-color:rgba(0,0,0,0.00);border:0 solid black;box-sizing:border-box;display:flex;flex-basis:auto;flex-direction:column;flex-shrink:0;list-style:none;margin:0px;min-height:0px;min-width:0px;padding:0px;position:relative;text-decoration:none;z-index:0;}
+[stylesheet-group="2"]{}
+.r-11mg6pl{border-bottom-color:rgba(255,255,255,1.00);border-left-color:rgba(255,255,255,1.00);border-right-color:rgba(255,255,255,1.00);border-top-color:rgba(255,255,255,1.00);}
+.r-13awgt0{flex:1;}
+.r-1awa8pu{border-bottom-color:rgba(101,119,134,1.00);border-left-color:rgba(101,119,134,1.00);border-right-color:rgba(101,119,134,1.00);border-top-color:rgba(101,119,134,1.00);}
+.r-1bq2mok{margin:3px;}
+.r-1d4xg89{border-bottom-color:rgba(170,184,194,1.00);border-left-color:rgba(170,184,194,1.00);border-right-color:rgba(170,184,194,1.00);border-top-color:rgba(170,184,194,1.00);}
+.r-1dzdj1l{border-bottom-left-radius:10px;border-bottom-right-radius:10px;border-top-left-radius:10px;border-top-right-radius:10px;}
+.r-1f0042m{border-bottom-left-radius:5px;border-bottom-right-radius:5px;border-top-left-radius:5px;border-top-right-radius:5px;}
+.r-1fuqb1j{border-bottom-left-radius:24px;border-bottom-right-radius:24px;border-top-left-radius:24px;border-top-right-radius:24px;}
+.r-1gb1gic{border-bottom-left-radius:23px;border-bottom-right-radius:23px;border-top-left-radius:23px;border-top-right-radius:23px;}
+.r-1j16mh1{border-bottom-left-radius:100%;border-bottom-right-radius:100%;border-top-left-radius:100%;border-top-right-radius:100%;}
+.r-1jkafct{border-bottom-left-radius:2px;border-bottom-right-radius:2px;border-top-left-radius:2px;border-top-right-radius:2px;}
+.r-1jyn79y{border-bottom-color:rgba(0,150,136,1.00);border-left-color:rgba(0,150,136,1.00);border-right-color:rgba(0,150,136,1.00);border-top-color:rgba(0,150,136,1.00);}
+.r-1kauo02{border-bottom-color:rgba(59,42,32,1.00);border-left-color:rgba(59,42,32,1.00);border-right-color:rgba(59,42,32,1.00);border-top-color:rgba(59,42,32,1.00);}
+.r-1mh7vol{border-bottom-color:rgba(240,226,213,1.00);border-left-color:rgba(240,226,213,1.00);border-right-color:rgba(240,226,213,1.00);border-top-color:rgba(240,226,213,1.00);}
+.r-1ojx0r{border-bottom-color:rgba(255,255,255,0.90);border-left-color:rgba(255,255,255,0.90);border-right-color:rgba(255,255,255,0.90);border-top-color:rgba(255,255,255,0.90);}
+.r-1pcd2l5{padding:20px;}
+.r-1phboty{border-bottom-style:solid;border-left-style:solid;border-right-style:solid;border-top-style:solid;}
+.r-1q9bdsx{border-bottom-left-radius:12px;border-bottom-right-radius:12px;border-top-left-radius:12px;border-top-right-radius:12px;}
+.r-1qsk4np{overflow-x:clip;overflow-y:clip;}
+.r-1rf8fdq{border-bottom-width:1.5px;border-left-width:1.5px;border-right-width:1.5px;border-top-width:1.5px;}
+.r-1rvyss1{border-bottom-color:rgba(255,255,255,0.20);border-left-color:rgba(255,255,255,0.20);border-right-color:rgba(255,255,255,0.20);border-top-color:rgba(255,255,255,0.20);}
+.r-1sp51qo{padding:10px;}
+.r-1txcine{border-bottom-left-radius:13px;border-bottom-right-radius:13px;border-top-left-radius:13px;border-top-right-radius:13px;}
+.r-1txr3xw{border-bottom-color:rgba(214,69,107,0.22);border-left-color:rgba(214,69,107,0.22);border-right-color:rgba(214,69,107,0.22);border-top-color:rgba(214,69,107,0.22);}
+.r-1udh08x{overflow-x:hidden;overflow-y:hidden;}
+.r-1udnf30{border-bottom-left-radius:48px;border-bottom-right-radius:48px;border-top-left-radius:48px;border-top-right-radius:48px;}
+.r-1uu6nss{padding:5px;}
+.r-1wh0n7e{border-bottom-left-radius:42px;border-bottom-right-radius:42px;border-top-left-radius:42px;border-top-right-radius:42px;}
+.r-1xfd6ze{border-bottom-left-radius:8px;border-bottom-right-radius:8px;border-top-left-radius:8px;border-top-right-radius:8px;}
+.r-4a18lf{border-bottom-color:rgba(255,0,0,1.00);border-left-color:rgba(255,0,0,1.00);border-right-color:rgba(255,0,0,1.00);border-top-color:rgba(255,0,0,1.00);}
+.r-4zvafu{border-bottom-left-radius:26px;border-bottom-right-radius:26px;border-top-left-radius:26px;border-top-right-radius:26px;}
+.r-5t7aoe{border-bottom-left-radius:17px;border-bottom-right-radius:17px;border-top-left-radius:17px;border-top-right-radius:17px;}
+.r-60ke3l{border-bottom-color:rgba(0,128,0,1.00);border-left-color:rgba(0,128,0,1.00);border-right-color:rgba(0,128,0,1.00);border-top-color:rgba(0,128,0,1.00);}
+.r-6koalj{display:flex;}
+.r-6ncur5{border-bottom-left-radius:18px;border-bottom-right-radius:18px;border-top-left-radius:18px;border-top-right-radius:18px;}
+.r-6t2glc{border-bottom-left-radius:40px;border-bottom-right-radius:40px;border-top-left-radius:40px;border-top-right-radius:40px;}
+.r-9x6qib{border-bottom-color:rgba(204,214,221,1.00);border-left-color:rgba(204,214,221,1.00);border-right-color:rgba(204,214,221,1.00);border-top-color:rgba(204,214,221,1.00);}
+.r-cpet4d{border-bottom-left-radius:999px;border-bottom-right-radius:999px;border-top-left-radius:999px;border-top-right-radius:999px;}
+.r-crgep1{margin:0px;}
+.r-d045u9{border-bottom-width:2px;border-left-width:2px;border-right-width:2px;border-top-width:2px;}
+.r-d23pfw{padding:24px;}
+.r-edyy15{padding:8px;}
+.r-fx7oqy{border-bottom-color:rgba(0,0,255,1.00);border-left-color:rgba(0,0,255,1.00);border-right-color:rgba(0,0,255,1.00);border-top-color:rgba(0,0,255,1.00);}
+.r-hvic4v{display:none;}
+.r-kq9wsh{padding:13px;}
+.r-krxsd3{display:-webkit-box;}
+.r-mux3a2{border-bottom-color:rgba(232,150,58,0.30);border-left-color:rgba(232,150,58,0.30);border-right-color:rgba(232,150,58,0.30);border-top-color:rgba(232,150,58,0.30);}
+.r-nsbfu8{padding:16px;}
+.r-rs99b7{border-bottom-width:1px;border-left-width:1px;border-right-width:1px;border-top-width:1px;}
+.r-t23y2h{border-bottom-left-radius:14px;border-bottom-right-radius:14px;border-top-left-radius:14px;border-top-right-radius:14px;}
+.r-t60dpp{padding:0px;}
+.r-wg31gx{border-bottom-color:rgba(49,53,56,1.00);border-left-color:rgba(49,53,56,1.00);border-right-color:rgba(49,53,56,1.00);border-top-color:rgba(49,53,56,1.00);}
+.r-whuqzp{padding:18px;}
+.r-xoduu5{display:inline-flex;}
+.r-xyw6el{padding:12px;}
+.r-y47klf{border-bottom-left-radius:20px;border-bottom-right-radius:20px;border-top-left-radius:20px;border-top-right-radius:20px;}
+.r-ywje51{margin:auto;}
+.r-z2wwpe{border-bottom-left-radius:4px;border-bottom-right-radius:4px;border-top-left-radius:4px;border-top-right-radius:4px;}
+[stylesheet-group="2.1"]{}
+.r-11f147o{padding-bottom:8px;padding-top:8px;}
+.r-1559e4e{padding-bottom:2px;padding-top:2px;}
+.r-17q4wm6{margin-left:5px;margin-right:5px;}
+.r-184id4b{margin-bottom:12px;margin-top:12px;}
+.r-18c5d7m{padding-left:6px;padding-right:6px;}
+.r-1d7mnkm{padding-bottom:15px;padding-top:15px;}
+.r-1e084wi{padding-left:0px;padding-right:0px;}
+.r-1m1l54l{padding-left:11px;padding-right:11px;}
+.r-1ml3abn{padding-bottom:14px;padding-top:14px;}
+.r-1mmae3n{padding-bottom:12px;padding-top:12px;}
+.r-1ntr0p{padding-left:5px;padding-right:5px;}
+.r-1rsorjc{padding-left:36px;padding-right:36px;}
+.r-1s5swlz{padding-bottom:9px;padding-top:9px;}
+.r-1yd117h{padding-bottom:7px;padding-top:7px;}
+.r-284m6k{padding-left:18px;padding-right:18px;}
+.r-3o4zer{padding-left:12px;padding-right:12px;}
+.r-3pj75a{padding-left:16px;padding-right:16px;}
+.r-cnw61z{padding-bottom:4px;padding-top:4px;}
+.r-cxgwc0{padding-left:24px;padding-right:24px;}
+.r-f8sm7e{margin-left:auto;margin-right:auto;}
+.r-gu64tb{padding-left:14px;padding-right:14px;}
+.r-h0bjfv{padding-left:22px;padding-right:22px;}
+.r-is05cd{padding-left:8px;padding-right:8px;}
+.r-jdiy1a{margin-left:11px;margin-right:11px;}
+.r-jusfrs{margin-left:12px;margin-right:12px;}
+.r-kritb0{padding-bottom:11px;padding-top:11px;}
+.r-lzsi8w{padding-left:2px;padding-right:2px;}
+.r-n5f61p{margin-bottom:3px;margin-top:3px;}
+.r-n7gxbd{padding-left:4px;padding-right:4px;}
+.r-nj0m1c{padding-bottom:32px;padding-top:32px;}
+.r-rehuqn{padding-bottom:5px;padding-top:5px;}
+.r-u9wvl5{padding-left:20px;padding-right:20px;}
+.r-ugi1tw{padding-left:5%;padding-right:5%;}
+.r-vuvdlw{padding-bottom:6px;padding-top:6px;}
+.r-w7s2jr{padding-bottom:16px;padding-top:16px;}
+.r-wnp491{margin-left:2px;margin-right:2px;}
+.r-ytbthy{padding-bottom:10px;padding-top:10px;}
+[stylesheet-group="2.2"]{}
+.r-10s2tm5{left:0%;}
+.r-16o8guy{right:100%;}
+.r-1a11zyx{margin-right:12px;}
+.r-1cwvpvk{margin-left:12px;}
+.r-1e97lx8{margin-right:3px;}
+.r-1euzeng{padding-left:24px;}
+.r-1g4tz6n{margin-right:-14.5px;}
+.r-1h31txp{padding-right:16px;}
+.r-1lhn9r{margin-left:-14.5px;}
+.r-1sqnqi2{margin-left:3px;}
+.r-1vl2501{padding-right:24px;}
+.r-c59us2{left:-3px;}
+.r-dqe1q{right:0%;}
+.r-qb41rp{margin-right:5px;}
+.r-rci37q{left:100%;}
+.r-uhung1{margin-left:10px;}
+.r-vpmibe{right:-3px;}
+.r-w67my2{padding-left:16px;}
+.r-wizibn{margin-left:5px;}
+[stylesheet-group="3"]{}
+.r-102gzdx{height:52px;}
+.r-105ug2t{pointer-events:auto!important;}
+.r-10b5y5f{letter-spacing:1.4px;}
+.r-10c6h7b{min-width:46px;}
+.r-10ptun7{height:16px;}
+.r-10v3vxq{transform:scaleX(-1);}
+.r-10x49cs{font-size:10px;}
+.r-10xqauy{padding-top:env(safe-area-inset-top);}
+.r-10yl4k{line-height:21px;}
+.r-11c0sde{margin-top:24px;}
+.r-11j9u27{visibility:hidden;}
+.r-11mpjr4{background-color:rgba(223,223,223,1.00);}
+.r-11udlyb{background-color:rgba(0,150,136,1.00);}
+.r-11v9fek{min-width:180px;}
+.r-11yh6sk{overflow-x:hidden;}
+.r-12f6czt{top:17px;}
+.r-12rqra3{padding-bottom:6px;}
+.r-12sm5po{letter-spacing:-0.3px;}
+.r-12vffkv>* {pointer-events:auto;}
+.r-12vffkv{pointer-events:none!important;}
+.r-12ym1je{width:18px;}
+.r-135wba7{line-height:24px;}
+.r-13aq9py{animation-name:r-1iq689l;}
+.r-13qz1uu{width:100%;}
+.r-13tjlyg{transition-duration:0.1s;}
+.r-142tt33{-webkit-text-decoration-line:line-through;text-decoration-line:line-through;}
+.r-1444osr{margin-top:18px;}
+.r-1472mwg{height:24px;}
+.r-14gqq1x{margin-top:4px;}
+.r-14lw9ot{background-color:rgba(255,255,255,1.00);}
+.r-14sbq61{background-color:rgba(33,150,243,1.00);}
+.r-150rngu{-webkit-overflow-scrolling:touch;}
+.r-156q2ks{margin-top:10px;}
+.r-1599tul{gap:3px;}
+.r-15zivkp{margin-bottom:4px;}
+.r-16igzlj{background-color:rgba(225,243,234,1.00);}
+.r-16u8pf7{color:rgba(47,143,107,1.00);}
+.r-16y2uox{flex-grow:1;}
+.r-173mn98{align-self:flex-end;}
+.r-173mzie{transform:scaleY(-1);}
+.r-1777fci{justify-content:center;}
+.r-17bb2tj{animation-duration:0.75s;}
+.r-17leim2{background-repeat:repeat;}
+.r-17rnw9f{line-height:30px;}
+.r-17s6mgv{justify-content:flex-end;}
+.r-17tb59b{opacity:0.7;}
+.r-17tloay{opacity:0.6;}
+.r-17u3ijr{background-color:rgba(155,161,166,0.27);}
+.r-184en5c{z-index:1;}
+.r-18kxxzh{flex-grow:0;}
+.r-18nhz7w{top:-3px;}
+.r-18u1ve8{color:rgba(255,255,255,0.40);}
+.r-18u37iz{flex-direction:row;}
+.r-191i5ir{bottom:26px;}
+.r-195d4m8{height:46px;}
+.r-19lq7b1{top:16px;}
+.r-19mqnvc{min-width:160px;}
+.r-19oahor{font-size:64px;}
+.r-19tjxh9{width:26px;}
+.r-19wmn03{width:20px;}
+.r-19z077z{touch-action:none;}
+.r-1a2p6p6{-webkit-text-decoration-style:solid;text-decoration-style:solid;}
+.r-1abnn5w{animation-play-state:paused;}
+.r-1acpoxo{width:36px;}
+.r-1aockid{width:40px;}
+.r-1asdmkh{font-size:15.5px;}
+.r-1awozwy{align-items:center;}
+.r-1ay1djp{animation-duration:1s;}
+.r-1b43r93{font-size:14px;}
+.r-1b6yd1w{font-size:19px;}
+.r-1bfjsfg{color:rgba(178,51,86,1.00);}
+.r-1bymd8e{margin-top:2px;}
+.r-1c6unfx{forced-color-adjust:none;}
+.r-1c85bru{width:270px;}
+.r-1c92x1x{line-height:31px;}
+.r-1cad53l{margin-bottom:14px;}
+.r-1cmwbt1{gap:8px;}
+.r-1cvj4g8{margin-top:1px;}
+.r-1d2f490{left:0px;}
+.r-1d5kdc7{flex-direction:column-reverse;}
+.r-1ddef8g{-webkit-text-decoration-line:underline;text-decoration-line:underline;}
+.r-1dernwh{height:70%;}
+.r-1diydf2{font-size:14.5px;}
+.r-1e4y36e{left:16%;}
+.r-1eey0nk{max-width:1100px;}
+.r-1ehfqsj{background-color:rgba(252,235,214,1.00);}
+.r-1eht3ou{flex-basis:46%;}
+.r-1ei5mc7{cursor:inherit;}
+.r-1enofrn{font-size:12px;}
+.r-1euycsn{flex-direction:row-reverse;}
+.r-1ewcgjf{box-shadow:0px 1px 3px rgba(0,0,0,0.5);}
+.r-1ey2ra3{width:70px;}
+.r-1ey881g{gap:7px;}
+.r-1ff274t{text-align:right;}
+.r-1frbg5s{opacity:0.72;}
+.r-1g461ai{background-color:rgba(214,69,107,1.00);}
+.r-1g6q720{color:rgba(122,101,88,1.00);}
+.r-1g80hic{opacity:0.8;}
+.r-1ge9hsw{max-width:960px;}
+.r-1gg6uyq{top:-30px;}
+.r-1ghxqbu{font-variant:tabular-nums;}
+.r-1gkfh8e{font-size:11px;}
+.r-1grwqd5{font-size:12.5px;}
+.r-1gvhk8w{line-height:42px;}
+.r-1h0z5md{justify-content:flex-start;}
+.r-1h8ys4a{padding-top:4px;}
+.r-1habvwh{align-items:flex-start;}
+.r-1hjwoze{height:18px;}
+.r-1hlnpa{height:3px;}
+.r-1hxbrd1{gap:1px;}
+.r-1i10wst{font-size:18px;}
+.r-1i6wzkk{-moz-transition-property:opacity;-webkit-transition-property:opacity;transition-property:opacity;}
+.r-1i71y14{gap:14px;}
+.r-1ikidpy{letter-spacing:0.5px;}
+.r-1iln25a{word-wrap:normal;}
+.r-1inkyih{font-size:17px;}
+.r-1iusvr4{flex-basis:0px;}
+.r-1iww7jx{width:28px;}
+.r-1janqcz{width:16px;}
+.r-1jcqhep{opacity:0.92;}
+.r-1jkjb{margin-left:8px;}
+.r-1jmlkis{color:rgba(200,67,58,1.00);}
+.r-1k1q3bj{max-height:300px;}
+.r-1k25im9{height:26px;}
+.r-1k9nb7o{background-color:rgba(255,248,240,1.00);}
+.r-1k9zyfm{height:70px;}
+.r-1kb76zh{margin-right:8px;}
+.r-1kesqaa{width:84px;}
+.r-1kfrs79{font-weight:600;}
+.r-1ki14p2{top:10px;}
+.r-1kihuf0{align-self:center;}
+.r-1kt6imw{line-height:27px;}
+.r-1kz6sp{width:52px;}
+.r-1l2mns8{color:rgba(155,135,122,1.00);}
+.r-1l479wm{padding-bottom:120px;}
+.r-1l7z4oj{padding-bottom:16px;}
+.r-1ld3bg{top:-4px;}
+.r-1ldzwu0{animation-timing-function:linear;}
+.r-1lkmzgi{background-color:rgba(59,42,32,0.32);}
+.r-1loqt21{cursor:pointer;}
+.r-1lwvg0s{background-color:rgba(155,135,122,1.00);}
+.r-1m04atk{padding-left:8px;}
+.r-1mlwlqe{flex-basis:auto;}
+.r-1mrlafo{background-position:0;}
+.r-1muvv40{animation-iteration-count:infinite;}
+.r-1naamh8{background-color:rgba(255,255,255,0.28);}
+.r-1niwhzg{background-color:rgba(0,0,0,0.00);}
+.r-1njcn02{height:96px;}
+.r-1nlw0im{bottom:8px;}
+.r-1no09lo{margin-top:28px;}
+.r-1nrc83j{min-height:38px;}
+.r-1nxhmzv{margin-bottom:28px;}
+.r-1ny4l3l{outline-style:none;}
+.r-1ocf4r9{scroll-snap-type:y mandatory;}
+.r-1olvpj4{top:26%;}
+.r-1onu96p{border-curve:continuous;}
+.r-1oszu61{align-items:stretch;}
+.r-1otgn73{touch-action:manipulation;}
+.r-1p0dtai{bottom:0px;}
+.r-1pexk7n{height:14px;}
+.r-1pi2tsx{height:100%;}
+.r-1pm8pkb{font-family:Courier;}
+.r-1pyaxff{padding-right:8px;}
+.r-1q142lx{flex-shrink:0;}
+.r-1q8c80s{height:190px;}
+.r-1qd0xha{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+.r-1qulhi1{animation-name:r-1pzkwqh;}
+.r-1r2dvoc{box-shadow:0 10px 30px rgba(91, 58, 38, 0.14);}
+.r-1r4fvd0{color:rgba(82,169,255,1.00);}
+.r-1r74h94{left:8px;}
+.r-1r8g8re{height:36px;}
+.r-1rnoaur{overflow-y:auto;}
+.r-1rr6xq5{transform:scale(0.985);}
+.r-1s2bzr4{margin-top:12px;}
+.r-1s5nyi{height:84px;}
+.r-1smd7e2{letter-spacing:0.8px;}
+.r-1ssbvtb{gap:12px;}
+.r-1sxrcry{background-size:auto;}
+.r-1udbk01{text-overflow:ellipsis;}
+.r-1ui5ee8{font-size:32px;}
+.r-1urfncx{height:210px;}
+.r-1vqqsg3{color:rgba(214,69,107,1.00);}
+.r-1vr29t4{font-weight:800;}
+.r-1vs2vri{right:-24px;}
+.r-1w6e6rj{flex-wrap:wrap;}
+.r-1wbh5a2{flex-shrink:1;}
+.r-1whjwjp{color:rgba(59,42,32,1.00);}
+.r-1ws2f5x{font-size:11.5px;}
+.r-1wtj0ep{justify-content:space-between;}
+.r-1wyyakw{z-index:-1;}
+.r-1wzrnnt{margin-top:16px;}
+.r-1x0uki6{margin-top:20px;}
+.r-1x35g6{font-size:24px;}
+.r-1xcajam{position:fixed;}
+.r-1xnzce8{-moz-user-select:text;-webkit-user-select:text;user-select:text;}
+.r-1xpsq9i{box-shadow:0px 3px 3px rgba(0, 0, 0, 0.33);}
+.r-1xzupcd{width:13px;}
+.r-1y0e3ya{min-height:190px;}
+.r-1y48084{width:186px;}
+.r-1yef0xd{animation-name:r-11cv4x;}
+.r-1ym3atv{z-index:50;}
+.r-1yxedwg{top:8px;}
+.r-2eszeu::-webkit-scrollbar{display:none}
+.r-2eszeu{scrollbar-width:none;}
+.r-30o5oe{-moz-appearance:none;-ms-appearance:none;-webkit-appearance:none;appearance:none;}
+.r-356f0p{letter-spacing:0.35px;}
+.r-3b040n{letter-spacing:0.6px;}
+.r-3i2nvb{font-size:36px;}
+.r-3mc0re{right:8px;}
+.r-3s2u2q{white-space:nowrap;}
+.r-3ucsff{letter-spacing:0.2px;}
+.r-417010{z-index:0;}
+.r-432wen{width:3px;}
+.r-49whzr{background-color:rgba(249,239,230,1.00);}
+.r-4gszlv{background-size:cover;}
+.r-4v7adb{height:5px;}
+.r-580adz{gap:5px;}
+.r-5is6sd{max-width:460px;}
+.r-5orghg{width:34px;}
+.r-5oul0u{margin-bottom:8px;}
+.r-5prp13{min-height:42px;}
+.r-5t7p9m{padding-top:14px;}
+.r-6026j{background-color:rgba(255,255,255,0.85);}
+.r-60vfwk{min-width:1px;}
+.r-633pao>* {pointer-events:none;}
+.r-633pao{pointer-events:none!important;}
+.r-6dt33c{opacity:1;}
+.r-6gpygo{margin-bottom:12px;}
+.r-6ity3w{margin-top:30px;}
+.r-6moc30{line-height:54px;}
+.r-6pziz6{opacity:0.45;}
+.r-6taxm2:-ms-input-placeholder{color:var(--placeholderTextColor);opacity:1;}
+.r-6taxm2::-moz-placeholder{color:var(--placeholderTextColor);opacity:1;}
+.r-6taxm2::-webkit-input-placeholder{color:var(--placeholderTextColor);opacity:1;}
+.r-6taxm2::placeholder{color:var(--placeholderTextColor);opacity:1;}
+.r-726pan{width:31px;}
+.r-76blku{height:21px;}
+.r-7bouqp{width:96px;}
+.r-7cikom{font-size:inherit;}
+.r-7mdpej{max-width:360px;}
+.r-7ptqe7{line-height:23px;}
+.r-7q8q6z{cursor:default;}
+.r-87ej04{background-color:rgba(59,42,32,1.00);}
+.r-8akbws{-webkit-box-orient:vertical;}
+.r-8ay8q1{letter-spacing:0.1px;}
+.r-8eqzbf{right:10px;}
+.r-952q7k{box-shadow:0 8px 24px rgba(91, 58, 38, 0.08);}
+.r-97e31f{padding-bottom:env(safe-area-inset-bottom);}
+.r-9aw3ui{gap:4px;}
+.r-9daxd3{animation-duration:250ms;}
+.r-9hts1o{transform:scale(0.97);}
+.r-a023e6{font-size:15px;}
+.r-a5pmau{margin-right:2px;}
+.r-ad9o1y{vertical-align:top;}
+.r-adyw6z{font-size:20px;}
+.r-afbznj{letter-spacing:-0.2px;}
+.r-agouwx{transform:translateZ(0);}
+.r-ah5dr5>* {pointer-events:none;}
+.r-ah5dr5{pointer-events:auto!important;}
+.r-aruset{font-weight:200;}
+.r-b0mps{text-shadow:0px 4px 8px rgba(59,42,32,0.18);}
+.r-b7v2zw{background-color:rgba(255,255,255,0.38);}
+.r-b88u0q{font-weight:700;}
+.r-bgnin{min-width:150px;}
+.r-bi4vy9{transform:translateY(100%);}
+.r-bnwqim{position:relative;}
+.r-bt1l66{min-height:20px;}
+.r-bual8a{max-width:520px;}
+.r-buy8e9{overflow-y:hidden;}
+.r-bv2aro{padding-left:env(safe-area-inset-left);}
+.r-c4c50z{letter-spacing:-0.6px;}
+.r-c68hjy{color:rgba(161,161,161,1.00);}
+.r-cpa5s6{scroll-snap-align:start;}
+.r-cqee49{color:rgba(0,0,0,1.00);}
+.r-csbsxt{color:rgba(185,110,27,1.00);}
+.r-cv4lhi{font-size:21px;}
+.r-dixax5{bottom:-26px;}
+.r-dkge59{background-color:rgba(170,184,194,1.00);}
+.r-dnmrzs{max-width:100%;}
+.r-dqcsfe{background-color:rgba(252,227,234,1.00);}
+.r-e1k2in{right:16px;}
+.r-eaezby{line-height:26px;}
+.r-eafdt9{transition-duration:0.15s;}
+.r-ebwn4k{animation-name:r-q67da2;}
+.r-ehq7j7{background-size:contain;}
+.r-eqz5dr{flex-direction:column;}
+.r-eu3ka{height:40px;}
+.r-evnaw{font-size:22px;}
+.r-f4gmv6{gap:16px;}
+.r-f727ji{padding-left:12px;}
+.r-fdjqy7{text-align:left;}
+.r-fyomxp{margin-top:34px;}
+.r-g2gp47{font-size:16.5px;}
+.r-g3mlsw{animation-name:r-t2lo5v;}
+.r-ghxds0{transform:translateY(0%);}
+.r-gtdqiz{position:-webkit-sticky;position:sticky;}
+.r-h0d30l{height:28px;}
+.r-h1js2l{font-size:25px;}
+.r-hbpseb{line-height:22px;}
+.r-hjklzo{line-height:19px;}
+.r-hxflta{padding-right:env(safe-area-inset-right);}
+.r-icoktb{opacity:0.5;}
+.r-icxjq6{opacity:0.85;}
+.r-ipm5af{top:0px;}
+.r-iylpgq{height:116px;}
+.r-jfcjjc{font-family:var(--font-serif);}
+.r-jwli3a{color:rgba(255,255,255,1.00);}
+.r-k200y{align-self:flex-start;}
+.r-kc8jnq{margin-top:6px;}
+.r-kemksi{background-color:rgba(0,0,0,1.00);}
+.r-kizejy{color:rgba(155,161,166,1.00);}
+.r-knv0ih{margin-top:8px;}
+.r-kzbkwu{padding-bottom:12px;}
+.r-l3xdm2{max-width:560px;}
+.r-le4sbl{margin-bottom:18px;}
+.r-legojq{background-color:rgba(255,255,255,0.18);}
+.r-leqjx2{animation-timing-function:cubic-bezier(0.215, 0.61, 0.355, 1);}
+.r-lltvgl{overflow-x:auto;}
+.r-lpb231{height:168px;}
+.r-lrsllp{width:24px;}
+.r-lrvibr{-moz-user-select:none;-webkit-user-select:none;user-select:none;}
+.r-lsa89y{opacity:0.75;}
+.r-m611by{padding-top:10px;}
+.r-majxgm{font-weight:500;}
+.r-mfh4gg{scroll-snap-type:x mandatory;}
+.r-mhe3cw{z-index:10;}
+.r-mro3nb{background-color:rgba(21,23,24,1.00);}
+.r-n6v787{font-size:13px;}
+.r-nyc15k{font-size:44px;}
+.r-nzoivv{opacity:0.65;}
+.r-o4n3w5{width:23px;}
+.r-obd0qt{align-items:flex-end;}
+.r-oebo59{height:128px;}
+.r-ojf8lh{gap:6px;}
+.r-orgf3d{opacity:0;}
+.r-px27kr{transform:scale(0.94);}
+.r-q4m81j{text-align:center;}
+.r-qd89wu{max-width:900px;}
+.r-qfi6ny{top:30000px;}
+.r-qi0n3{padding-left:18px;}
+.r-qklmqi{border-bottom-width:1px;}
+.r-qn3fzs{padding-bottom:24px;}
+.r-r4sy7n{top:-34px;}
+.r-r6l3g7{width:46px;}
+.r-rjixqe{line-height:20px;}
+.r-rs94m5{background-image:url("data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiIHN0YW5kYWxvbmU9Im5vIj8+CjxzdmcKICAgeG1sbnM6ZGM9Imh0dHA6Ly9wdXJsLm9yZy9kYy9lbGVtZW50cy8xLjEvIgogICB4bWxuczpjYz0iaHR0cDovL2NyZWF0aXZlY29tbW9ucy5vcmcvbnMjIgogICB4bWxuczpyZGY9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkvMDIvMjItcmRmLXN5bnRheC1ucyMiCiAgIHhtbG5zOnN2Zz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciCiAgIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIKICAgdmVyc2lvbj0iMS4xIgogICB2aWV3Qm94PSIwIDAgMSAxIgogICBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJ4TWluWU1pbiBtZWV0Ij4KICA8cGF0aAogICAgIGQ9Ik0gMC4wNDAzODA1OSwwLjYyNjc3NjcgMC4xNDY0NDY2MSwwLjUyMDcxMDY4IDAuNDI5Mjg5MzIsMC44MDM1NTMzOSAwLjMyMzIyMzMsMC45MDk2MTk0MSB6IE0gMC4yMTcxNTcyOSwwLjgwMzU1MzM5IDAuODUzNTUzMzksMC4xNjcxNTcyOSAwLjk1OTYxOTQxLDAuMjczMjIzMyAwLjMyMzIyMzMsMC45MDk2MTk0MSB6IgogICAgIGlkPSJyZWN0Mzc4MCIKICAgICBzdHlsZT0iZmlsbDojZmZmZmZmO2ZpbGwtb3BhY2l0eToxO3N0cm9rZTpub25lIiAvPgo8L3N2Zz4K");}
+.r-rvvkzv{right:-22px;}
+.r-s62m2j{animation-timing-function:cubic-bezier(0.47, 0, 0.745, 0.715);}
+.r-sfbmgh{z-index:9999;}
+.r-sgbo92{opacity:0.9;}
+.r-so7y2g{line-height:64px;}
+.r-tceitz{left:16px;}
+.r-tskmnb{padding-top:8px;}
+.r-tsynxw{text-transform:uppercase;}
+.r-ttdzmv{padding-top:12px;}
+.r-u6sd8q{background-repeat:no-repeat;}
+.r-u8s1d{position:absolute;}
+.r-u92y06{background-color:rgba(255,165,0,1.00);}
+.r-uaa2di{gap:10px;}
+.r-ubezar{font-size:16px;}
+.r-uho16t{font-size:34px;}
+.r-vacyoi{padding-bottom:64px;}
+.r-van48c{caret-color:transparent;}
+.r-vbi3md{font-size:13.5px;}
+.r-vboj7i{top:-7px;}
+.r-vrz42v{line-height:28px;}
+.r-vvn4in{background-position:center;}
+.r-vw2c0b{font-weight:bold;}
+.r-wfqgy4{transition-duration:100ms;}
+.r-wr9vkk{margin-bottom:3px;}
+.r-ws9h79{left:4px;}
+.r-x11e5r{font-family:SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;}
+.r-x1izd4{border-bottom-color:rgba(249,239,230,1.00);}
+.r-x3cy2q{background-size:100% 100%;}
+.r-x88qi3{transform:scale(0.95);}
+.r-xd6kpl{padding-bottom:8px;}
+.r-xnfwke{line-height:38px;}
+.r-xx3c9p{animation-name:r-imtty0;}
+.r-y7v2we{background-color:rgba(32,36,37,1.00);}
+.r-yb283t{background-color:rgba(255,255,255,0.22);}
+.r-z5qs1h{gap:2px;}
+.r-z80fyv{height:20px;}
+.r-zchlnj{right:0px;}
+.r-zckr8k{max-height:85%;}
+.r-zl2h9q{margin-bottom:2px;}
+.r-zmwll6{left:-16px;}
+.r-zso239{margin-right:10px;}
+.r-zx9znk{height:34px;}
+.r-zz5t5d{font-size:28px;}
+@-webkit-keyframes r-11cv4x{0%{transform:rotate(0deg);}100%{transform:rotate(360deg);}}
+@-webkit-keyframes r-1iq689l{0%{transform:translateY(0%);}100%{transform:translateY(100%);}}
+@-webkit-keyframes r-1pzkwqh{0%{transform:translateY(100%);}100%{transform:translateY(0%);}}
+@-webkit-keyframes r-imtty0{0%{opacity:0;}100%{opacity:1;}}
+@-webkit-keyframes r-q67da2{0%{transform:translateX(-100%);}100%{transform:translateX(400%);}}
+@-webkit-keyframes r-t2lo5v{0%{opacity:1;}100%{opacity:0;}}
+@keyframes r-11cv4x{0%{transform:rotate(0deg);}100%{transform:rotate(360deg);}}
+@keyframes r-1iq689l{0%{transform:translateY(0%);}100%{transform:translateY(100%);}}
+@keyframes r-1pzkwqh{0%{transform:translateY(100%);}100%{transform:translateY(0%);}}
+@keyframes r-imtty0{0%{opacity:0;}100%{opacity:1;}}
+@keyframes r-q67da2{0%{transform:translateX(-100%);}100%{transform:translateX(400%);}}
+@keyframes r-t2lo5v{0%{opacity:1;}100%{opacity:0;}}</style><link rel="stylesheet" href="/_expo/static/css/global-87fd0564cfa78f37afcb8d7603e15d75.css"/></head><body><div id="root"><!--$--><div class="css-g5y9jx r-13awgt0"><!--$--><div style="position:absolute;left:0;right:0;top:0;bottom:0;pointer-events:none;visibility:hidden"></div><div class="css-g5y9jx r-13awgt0"><div class="css-g5y9jx r-13awgt0 r-1p0dtai r-1d2f490 r-u8s1d r-zchlnj r-ipm5af" style="background-color:rgba(255,248,240,1.00);display:flex"><div class="css-g5y9jx r-13awgt0"><div class="css-g5y9jx r-13awgt0" style="background-color:rgba(255,248,240,1.00)"><!--$--><div class="css-g5y9jx r-1k9nb7o r-13awgt0"><div class="css-g5y9jx r-16y2uox r-1q142lx r-13awgt0 r-1pi2tsx"><div class="css-g5y9jx r-13awgt0 r-1pi2tsx r-bnwqim r-16y2uox r-1q142lx r-184en5c" style="display:flex"><!--$--><div class="css-g5y9jx r-150rngu r-eqz5dr r-16y2uox r-1wbh5a2 r-11yh6sk r-1rnoaur r-agouwx r-1k9nb7o r-13awgt0 r-2eszeu" data-testid="home-scroll"><div class="css-g5y9jx r-1kihuf0 r-13qz1uu" style="padding-top:94px;padding-bottom:64px;padding-right:28px;padding-left:28px;max-width:1100px"><div class="css-g5y9jx r-580adz r-le4sbl"><div dir="auto" class="css-146c3p1 r-csbsxt r-1enofrn r-1vr29t4 r-10b5y5f">TU RECETARIO DE POSTRES</div><div dir="auto" class="css-146c3p1 r-1whjwjp r-jfcjjc r-3i2nvb r-b88u0q r-c4c50z r-1gvhk8w">Dulce Recetario</div><div dir="auto" class="css-146c3p1 r-1g6q720 r-a023e6 r-hbpseb r-bual8a">143<!-- --> recetas caseras para endulzar desayunos, meriendas y celebraciones.</div></div><div class="css-g5y9jx r-1awozwy r-18u37iz r-uaa2di"><div class="css-g5y9jx r-1awozwy r-14lw9ot r-1mh7vol r-cpet4d r-1rf8fdq r-952q7k r-18u37iz r-uaa2di r-102gzdx r-284m6k r-13awgt0"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:20px;color:rgba(155,135,122,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div><input placeholder="¿Qué postre se te antoja hoy?" autoCorrect="off" autoCapitalize="none" autoComplete="on" dir="auto" enterKeyHint="search" rows="1" spellCheck="false" virtualkeyboardpolicy="auto" aria-label="Buscar recetas" class="css-11aywtz r-6taxm2 r-1whjwjp r-13awgt0 r-a023e6 r-1pi2tsx r-1ny4l3l" style="--placeholderTextColor:#9B877A" data-testid="home-search" value=""/></div><button aria-label="Sorpréndeme con una receta al azar" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-1awozwy r-1g461ai r-4zvafu r-952q7k r-102gzdx r-1777fci r-1kz6sp" type="button"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:24px;color:rgba(255,255,255,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div></button></div><div class="css-g5y9jx r-1awozwy r-18u37iz r-1w6e6rj r-1cmwbt1 r-1s2bzr4"><div dir="auto" class="css-146c3p1 r-1l2mns8 r-n6v787 r-1kfrs79 r-a5pmau">Prueba con:</div><button aria-label="Buscar chocolate" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-dqcsfe r-cpet4d r-rehuqn r-3o4zer" type="button"><div dir="auto" class="css-146c3p1 r-1bfjsfg r-n6v787 r-b88u0q">chocolate</div></button><button aria-label="Buscar fresa" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-dqcsfe r-cpet4d r-rehuqn r-3o4zer" type="button"><div dir="auto" class="css-146c3p1 r-1bfjsfg r-n6v787 r-b88u0q">fresa</div></button><button aria-label="Buscar limón" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-dqcsfe r-cpet4d r-rehuqn r-3o4zer" type="button"><div dir="auto" class="css-146c3p1 r-1bfjsfg r-n6v787 r-b88u0q">limón</div></button><button aria-label="Buscar vegano" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-dqcsfe r-cpet4d r-rehuqn r-3o4zer" type="button"><div dir="auto" class="css-146c3p1 r-1bfjsfg r-n6v787 r-b88u0q">vegano</div></button></div><div class="css-g5y9jx r-1no09lo"><div class="css-g5y9jx r-obd0qt r-18u37iz r-f4gmv6 r-1wtj0ep"><div class="css-g5y9jx r-13awgt0 r-1599tul"><div dir="auto" class="css-146c3p1 r-1whjwjp r-jfcjjc r-evnaw r-b88u0q r-afbznj r-vrz42v">Receta del día</div><div dir="auto" class="css-146c3p1 r-1g6q720 r-vbi3md r-hjklzo">Una idea distinta cada mañana para estrenar el delantal</div></div></div><div class="css-g5y9jx r-14lw9ot r-4zvafu r-1r2dvoc r-1s2bzr4"><button aria-label="✨ Receta del día: Conchas de vainilla. 3 h. Media." role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-14lw9ot r-y47klf r-1udh08x" type="button"><div class="css-g5y9jx r-1awozwy r-1777fci r-1udh08x r-1q8c80s" style="border-top-left-radius:0px;border-top-right-radius:0px;border-bottom-right-radius:0px;border-bottom-left-radius:0px;background-image:linear-gradient(135deg, rgba(224,138,74,1.00), rgba(245,201,163,1.00))"><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-1njcn02 r-rvvkzv r-r4sy7n r-7bouqp"></div><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-dixax5 r-1k9zyfm r-zmwll6 r-1ey2ra3"></div><div class="css-g5y9jx r-cpet4d r-u8s1d r-b7v2zw r-1hjwoze r-1e4y36e r-1olvpj4 r-12ym1je"></div><div dir="auto" class="css-146c3p1 r-q4m81j r-b0mps" style="font-size:84px;line-height:105px">🍞</div></div><div class="css-g5y9jx r-6026j r-cpet4d r-tceitz r-vuvdlw r-3o4zer r-u8s1d r-19lq7b1"><div dir="auto" class="css-146c3p1 r-1bfjsfg r-1enofrn r-1vr29t4 r-3ucsff">✨ Receta del día</div></div><div class="css-g5y9jx r-ojf8lh r-whuqzp"><div dir="auto" class="css-146c3p1 r-csbsxt r-1grwqd5 r-b88u0q">🥐<!-- --> <!-- -->Panadería dulce</div><div dir="auto" class="css-146c3p1 r-1whjwjp r-jfcjjc r-h1js2l r-b88u0q r-12sm5po r-1c92x1x">Conchas de vainilla</div><div dir="auto" class="css-146c3p1 r-8akbws r-krxsd3 r-dnmrzs r-1qsk4np r-1udbk01 r-1g6q720 r-1diydf2 r-10yl4k" style="-webkit-line-clamp:2">El pan dulce mexicano más querido: bollo tierno con una costra crujiente de azúcar y vainilla.</div><div class="css-g5y9jx r-18u37iz r-1w6e6rj r-1cmwbt1 r-kc8jnq"><div class="css-g5y9jx r-1awozwy r-49whzr r-cpet4d r-18u37iz r-ojf8lh r-1yd117h r-3o4zer"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:15px;color:rgba(59,42,32,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div><div dir="auto" class="css-146c3p1 r-1whjwjp r-n6v787 r-b88u0q">3 h</div></div><div class="css-g5y9jx r-1awozwy r-49whzr r-cpet4d r-18u37iz r-ojf8lh r-1yd117h r-3o4zer"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:15px;color:rgba(59,42,32,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div><div dir="auto" class="css-146c3p1 r-1whjwjp r-n6v787 r-b88u0q">Media</div></div><div class="css-g5y9jx r-1awozwy r-49whzr r-cpet4d r-18u37iz r-ojf8lh r-1yd117h r-3o4zer"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:15px;color:rgba(59,42,32,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div><div dir="auto" class="css-146c3p1 r-1whjwjp r-n6v787 r-b88u0q">12<!-- --> <!-- -->porciones</div></div></div></div></button><button aria-label="Añadir a favoritos" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-1awozwy r-6026j r-1ojx0r r-rs99b7 r-952q7k r-1777fci r-u8s1d r-e1k2in r-19lq7b1" style="width:42px;height:42px;border-top-left-radius:21px;border-top-right-radius:21px;border-bottom-right-radius:21px;border-bottom-left-radius:21px" type="button"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:20px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div></button></div></div><div class="css-g5y9jx r-1no09lo"><div class="css-g5y9jx r-obd0qt r-18u37iz r-f4gmv6 r-1wtj0ep"><div class="css-g5y9jx r-13awgt0 r-1599tul"><div dir="auto" class="css-146c3p1 r-1whjwjp r-jfcjjc r-evnaw r-b88u0q r-afbznj r-vrz42v">Explora por categoría</div><div dir="auto" class="css-146c3p1 r-1g6q720 r-vbi3md r-hjklzo">14 categorías para todos los gustos</div></div><button aria-label="Ver todas" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-1awozwy r-18u37iz r-z5qs1h r-cnw61z r-1m04atk" type="button"><div dir="auto" class="css-146c3p1 r-1vqqsg3 r-vbi3md r-b88u0q">Ver todas</div><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:15px;color:rgba(214,69,107,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div></button></div><div class="css-g5y9jx r-18u37iz r-1w6e6rj r-1ssbvtb r-1s2bzr4 r-12rqra3 r-1h8ys4a"><button aria-label="Pasteles y bizcochos: 12 recetas" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-y47klf r-952q7k" style="width:124px" type="button"><div class="css-g5y9jx r-y47klf r-oebo59 r-1wtj0ep r-1udh08x r-kq9wsh" style="background-image:linear-gradient(135deg, rgba(255,159,184,1.00), rgba(255,217,228,1.00))"><div class="css-g5y9jx r-yb283t r-1wh0n7e r-1s5nyi r-u8s1d r-1vs2vri r-1gg6uyq r-1kesqaa"></div><div class="css-g5y9jx r-legojq r-5t7aoe r-191i5ir r-zx9znk r-u8s1d r-8eqzbf r-5orghg"></div><div dir="auto" class="css-146c3p1 r-uho16t r-1gvhk8w">🎂</div><div class="css-g5y9jx r-1hxbrd1"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo">Pasteles</div><div dir="auto" class="css-146c3p1 r-1whjwjp r-1ws2f5x r-1kfrs79 r-1frbg5s">12<!-- --> recetas</div></div></div></button><button aria-label="Tartas y cheesecakes: 12 recetas" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-y47klf r-952q7k" style="width:124px" type="button"><div class="css-g5y9jx r-y47klf r-oebo59 r-1wtj0ep r-1udh08x r-kq9wsh" style="background-image:linear-gradient(135deg, rgba(246,196,83,1.00), rgba(252,231,178,1.00))"><div class="css-g5y9jx r-yb283t r-1wh0n7e r-1s5nyi r-u8s1d r-1vs2vri r-1gg6uyq r-1kesqaa"></div><div class="css-g5y9jx r-legojq r-5t7aoe r-191i5ir r-zx9znk r-u8s1d r-8eqzbf r-5orghg"></div><div dir="auto" class="css-146c3p1 r-uho16t r-1gvhk8w">🥧</div><div class="css-g5y9jx r-1hxbrd1"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo">Tartas</div><div dir="auto" class="css-146c3p1 r-1whjwjp r-1ws2f5x r-1kfrs79 r-1frbg5s">12<!-- --> recetas</div></div></div></button><button aria-label="Galletas: 12 recetas" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-y47klf r-952q7k" style="width:124px" type="button"><div class="css-g5y9jx r-y47klf r-oebo59 r-1wtj0ep r-1udh08x r-kq9wsh" style="background-image:linear-gradient(135deg, rgba(217,160,102,1.00), rgba(241,214,184,1.00))"><div class="css-g5y9jx r-yb283t r-1wh0n7e r-1s5nyi r-u8s1d r-1vs2vri r-1gg6uyq r-1kesqaa"></div><div class="css-g5y9jx r-legojq r-5t7aoe r-191i5ir r-zx9znk r-u8s1d r-8eqzbf r-5orghg"></div><div dir="auto" class="css-146c3p1 r-uho16t r-1gvhk8w">🍪</div><div class="css-g5y9jx r-1hxbrd1"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo">Galletas</div><div dir="auto" class="css-146c3p1 r-1whjwjp r-1ws2f5x r-1kfrs79 r-1frbg5s">12<!-- --> recetas</div></div></div></button><button aria-label="Chocolate y brownies: 12 recetas" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-y47klf r-952q7k" style="width:124px" type="button"><div class="css-g5y9jx r-y47klf r-oebo59 r-1wtj0ep r-1udh08x r-kq9wsh" style="background-image:linear-gradient(135deg, rgba(138,90,68,1.00), rgba(201,162,142,1.00))"><div class="css-g5y9jx r-yb283t r-1wh0n7e r-1s5nyi r-u8s1d r-1vs2vri r-1gg6uyq r-1kesqaa"></div><div class="css-g5y9jx r-legojq r-5t7aoe r-191i5ir r-zx9znk r-u8s1d r-8eqzbf r-5orghg"></div><div dir="auto" class="css-146c3p1 r-uho16t r-1gvhk8w">🍫</div><div class="css-g5y9jx r-1hxbrd1"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo">Chocolate</div><div dir="auto" class="css-146c3p1 r-1whjwjp r-1ws2f5x r-1kfrs79 r-1frbg5s">12<!-- --> recetas</div></div></div></button><button aria-label="Postres de cuchara: 13 recetas" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-y47klf r-952q7k" style="width:124px" type="button"><div class="css-g5y9jx r-y47klf r-oebo59 r-1wtj0ep r-1udh08x r-kq9wsh" style="background-image:linear-gradient(135deg, rgba(237,168,58,1.00), rgba(249,215,150,1.00))"><div class="css-g5y9jx r-yb283t r-1wh0n7e r-1s5nyi r-u8s1d r-1vs2vri r-1gg6uyq r-1kesqaa"></div><div class="css-g5y9jx r-legojq r-5t7aoe r-191i5ir r-zx9znk r-u8s1d r-8eqzbf r-5orghg"></div><div dir="auto" class="css-146c3p1 r-uho16t r-1gvhk8w">🍮</div><div class="css-g5y9jx r-1hxbrd1"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo">De cuchara</div><div dir="auto" class="css-146c3p1 r-1whjwjp r-1ws2f5x r-1kfrs79 r-1frbg5s">13<!-- --> recetas</div></div></div></button><button aria-label="Helados y congelados: 12 recetas" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-y47klf r-952q7k" style="width:124px" type="button"><div class="css-g5y9jx r-y47klf r-oebo59 r-1wtj0ep r-1udh08x r-kq9wsh" style="background-image:linear-gradient(135deg, rgba(110,193,232,1.00), rgba(205,235,248,1.00))"><div class="css-g5y9jx r-yb283t r-1wh0n7e r-1s5nyi r-u8s1d r-1vs2vri r-1gg6uyq r-1kesqaa"></div><div class="css-g5y9jx r-legojq r-5t7aoe r-191i5ir r-zx9znk r-u8s1d r-8eqzbf r-5orghg"></div><div dir="auto" class="css-146c3p1 r-uho16t r-1gvhk8w">🍨</div><div class="css-g5y9jx r-1hxbrd1"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo">Helados</div><div dir="auto" class="css-146c3p1 r-1whjwjp r-1ws2f5x r-1kfrs79 r-1frbg5s">12<!-- --> recetas</div></div></div></button><button aria-label="Panadería dulce: 10 recetas" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-y47klf r-952q7k" style="width:124px" type="button"><div class="css-g5y9jx r-y47klf r-oebo59 r-1wtj0ep r-1udh08x r-kq9wsh" style="background-image:linear-gradient(135deg, rgba(224,138,74,1.00), rgba(245,201,163,1.00))"><div class="css-g5y9jx r-yb283t r-1wh0n7e r-1s5nyi r-u8s1d r-1vs2vri r-1gg6uyq r-1kesqaa"></div><div class="css-g5y9jx r-legojq r-5t7aoe r-191i5ir r-zx9znk r-u8s1d r-8eqzbf r-5orghg"></div><div dir="auto" class="css-146c3p1 r-uho16t r-1gvhk8w">🥐</div><div class="css-g5y9jx r-1hxbrd1"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo">Panadería</div><div dir="auto" class="css-146c3p1 r-1whjwjp r-1ws2f5x r-1kfrs79 r-1frbg5s">10<!-- --> recetas</div></div></div></button><button aria-label="Fritos y tradicionales: 8 recetas" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-y47klf r-952q7k" style="width:124px" type="button"><div class="css-g5y9jx r-y47klf r-oebo59 r-1wtj0ep r-1udh08x r-kq9wsh" style="background-image:linear-gradient(135deg, rgba(240,122,79,1.00), rgba(250,194,168,1.00))"><div class="css-g5y9jx r-yb283t r-1wh0n7e r-1s5nyi r-u8s1d r-1vs2vri r-1gg6uyq r-1kesqaa"></div><div class="css-g5y9jx r-legojq r-5t7aoe r-191i5ir r-zx9znk r-u8s1d r-8eqzbf r-5orghg"></div><div dir="auto" class="css-146c3p1 r-uho16t r-1gvhk8w">🍩</div><div class="css-g5y9jx r-1hxbrd1"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo">Fritos</div><div dir="auto" class="css-146c3p1 r-1whjwjp r-1ws2f5x r-1kfrs79 r-1frbg5s">8<!-- --> recetas</div></div></div></button><button aria-label="Cupcakes y muffins: 8 recetas" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-y47klf r-952q7k" style="width:124px" type="button"><div class="css-g5y9jx r-y47klf r-oebo59 r-1wtj0ep r-1udh08x r-kq9wsh" style="background-image:linear-gradient(135deg, rgba(179,148,234,1.00), rgba(230,218,251,1.00))"><div class="css-g5y9jx r-yb283t r-1wh0n7e r-1s5nyi r-u8s1d r-1vs2vri r-1gg6uyq r-1kesqaa"></div><div class="css-g5y9jx r-legojq r-5t7aoe r-191i5ir r-zx9znk r-u8s1d r-8eqzbf r-5orghg"></div><div dir="auto" class="css-146c3p1 r-uho16t r-1gvhk8w">🧁</div><div class="css-g5y9jx r-1hxbrd1"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo">Cupcakes</div><div dir="auto" class="css-146c3p1 r-1whjwjp r-1ws2f5x r-1kfrs79 r-1frbg5s">8<!-- --> recetas</div></div></div></button><button aria-label="Postres de frutas: 9 recetas" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-y47klf r-952q7k" style="width:124px" type="button"><div class="css-g5y9jx r-y47klf r-oebo59 r-1wtj0ep r-1udh08x r-kq9wsh" style="background-image:linear-gradient(135deg, rgba(255,111,97,1.00), rgba(255,197,189,1.00))"><div class="css-g5y9jx r-yb283t r-1wh0n7e r-1s5nyi r-u8s1d r-1vs2vri r-1gg6uyq r-1kesqaa"></div><div class="css-g5y9jx r-legojq r-5t7aoe r-191i5ir r-zx9znk r-u8s1d r-8eqzbf r-5orghg"></div><div dir="auto" class="css-146c3p1 r-uho16t r-1gvhk8w">🍓</div><div class="css-g5y9jx r-1hxbrd1"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo">Frutas</div><div dir="auto" class="css-146c3p1 r-1whjwjp r-1ws2f5x r-1kfrs79 r-1frbg5s">9<!-- --> recetas</div></div></div></button><button aria-label="Clásicos de España y Latinoamérica: 11 recetas" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-y47klf r-952q7k" style="width:124px" type="button"><div class="css-g5y9jx r-y47klf r-oebo59 r-1wtj0ep r-1udh08x r-kq9wsh" style="background-image:linear-gradient(135deg, rgba(201,106,69,1.00), rgba(235,183,156,1.00))"><div class="css-g5y9jx r-yb283t r-1wh0n7e r-1s5nyi r-u8s1d r-1vs2vri r-1gg6uyq r-1kesqaa"></div><div class="css-g5y9jx r-legojq r-5t7aoe r-191i5ir r-zx9znk r-u8s1d r-8eqzbf r-5orghg"></div><div dir="auto" class="css-146c3p1 r-uho16t r-1gvhk8w">🪅</div><div class="css-g5y9jx r-1hxbrd1"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo">Clásicos</div><div dir="auto" class="css-146c3p1 r-1whjwjp r-1ws2f5x r-1kfrs79 r-1frbg5s">11<!-- --> recetas</div></div></div></button><button aria-label="Sin horno y express: 9 recetas" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-y47klf r-952q7k" style="width:124px" type="button"><div class="css-g5y9jx r-y47klf r-oebo59 r-1wtj0ep r-1udh08x r-kq9wsh" style="background-image:linear-gradient(135deg, rgba(95,191,178,1.00), rgba(198,237,232,1.00))"><div class="css-g5y9jx r-yb283t r-1wh0n7e r-1s5nyi r-u8s1d r-1vs2vri r-1gg6uyq r-1kesqaa"></div><div class="css-g5y9jx r-legojq r-5t7aoe r-191i5ir r-zx9znk r-u8s1d r-8eqzbf r-5orghg"></div><div dir="auto" class="css-146c3p1 r-uho16t r-1gvhk8w">❄️</div><div class="css-g5y9jx r-1hxbrd1"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo">Sin horno</div><div dir="auto" class="css-146c3p1 r-1whjwjp r-1ws2f5x r-1kfrs79 r-1frbg5s">9<!-- --> recetas</div></div></div></button><button aria-label="Veganos y sin gluten: 8 recetas" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-y47klf r-952q7k" style="width:124px" type="button"><div class="css-g5y9jx r-y47klf r-oebo59 r-1wtj0ep r-1udh08x r-kq9wsh" style="background-image:linear-gradient(135deg, rgba(125,190,116,1.00), rgba(209,238,203,1.00))"><div class="css-g5y9jx r-yb283t r-1wh0n7e r-1s5nyi r-u8s1d r-1vs2vri r-1gg6uyq r-1kesqaa"></div><div class="css-g5y9jx r-legojq r-5t7aoe r-191i5ir r-zx9znk r-u8s1d r-8eqzbf r-5orghg"></div><div dir="auto" class="css-146c3p1 r-uho16t r-1gvhk8w">🌱</div><div class="css-g5y9jx r-1hxbrd1"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo">Veganos</div><div dir="auto" class="css-146c3p1 r-1whjwjp r-1ws2f5x r-1kfrs79 r-1frbg5s">8<!-- --> recetas</div></div></div></button><button aria-label="Batidos y bebidas dulces: 7 recetas" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-y47klf r-952q7k" style="width:124px" type="button"><div class="css-g5y9jx r-y47klf r-oebo59 r-1wtj0ep r-1udh08x r-kq9wsh" style="background-image:linear-gradient(135deg, rgba(197,107,155,1.00), rgba(239,195,218,1.00))"><div class="css-g5y9jx r-yb283t r-1wh0n7e r-1s5nyi r-u8s1d r-1vs2vri r-1gg6uyq r-1kesqaa"></div><div class="css-g5y9jx r-legojq r-5t7aoe r-191i5ir r-zx9znk r-u8s1d r-8eqzbf r-5orghg"></div><div dir="auto" class="css-146c3p1 r-uho16t r-1gvhk8w">🥤</div><div class="css-g5y9jx r-1hxbrd1"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo">Bebidas</div><div dir="auto" class="css-146c3p1 r-1whjwjp r-1ws2f5x r-1kfrs79 r-1frbg5s">7<!-- --> recetas</div></div></div></button></div></div><div class="css-g5y9jx r-1no09lo" data-testid="carousel-rapidas"><div class="css-g5y9jx r-obd0qt r-18u37iz r-f4gmv6 r-1wtj0ep r-15zivkp"><div class="css-g5y9jx r-13awgt0 r-1599tul"><div dir="auto" class="css-146c3p1 r-1whjwjp r-jfcjjc r-evnaw r-b88u0q r-afbznj r-vrz42v">Rápidas y deliciosas</div><div dir="auto" class="css-146c3p1 r-1g6q720 r-vbi3md r-hjklzo">Listas en 30 minutos o menos · 8 recetas</div></div><div class="css-g5y9jx r-1awozwy r-18u37iz r-1i71y14"><button aria-label="Ver todas" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-1awozwy r-18u37iz r-z5qs1h r-cnw61z r-1m04atk" type="button"><div dir="auto" class="css-146c3p1 r-1vqqsg3 r-vbi3md r-b88u0q">Ver todas</div><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:15px;color:rgba(214,69,107,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div></button><div class="css-g5y9jx r-18u37iz r-1cmwbt1"><button aria-disabled="true" disabled="" aria-label="Ver recetas anteriores" role="button" tabindex="-1" class="css-g5y9jx r-12vffkv r-1awozwy r-14lw9ot r-1mh7vol r-6ncur5 r-1rf8fdq r-952q7k r-1r8g8re r-1777fci r-1acpoxo r-6pziz6" type="button"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:18px;color:rgba(155,135,122,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div></button><button aria-disabled="true" disabled="" aria-label="Ver más recetas" role="button" tabindex="-1" class="css-g5y9jx r-12vffkv r-1awozwy r-14lw9ot r-1mh7vol r-6ncur5 r-1rf8fdq r-952q7k r-1r8g8re r-1777fci r-1acpoxo r-6pziz6" type="button"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:18px;color:rgba(155,135,122,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div></button></div></div></div><div class="css-g5y9jx r-150rngu r-18u37iz r-16y2uox r-1wbh5a2 r-lltvgl r-buy8e9 r-agouwx r-2eszeu"><div class="css-g5y9jx r-18u37iz r-1i71y14 r-1l7z4oj r-lzsi8w r-tskmnb"><div class="css-g5y9jx r-14lw9ot r-y47klf r-952q7k" style="width:186px"><button aria-label="Brownie en taza (microondas). 5 min. Fácil." role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-14lw9ot r-y47klf r-1udh08x" type="button"><div class="css-g5y9jx r-1awozwy r-1777fci r-1udh08x r-1njcn02" style="border-top-left-radius:0px;border-top-right-radius:0px;border-bottom-right-radius:0px;border-bottom-left-radius:0px;background-image:linear-gradient(135deg, rgba(138,90,68,1.00), rgba(201,162,142,1.00))"><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-1njcn02 r-rvvkzv r-r4sy7n r-7bouqp"></div><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-dixax5 r-1k9zyfm r-zmwll6 r-1ey2ra3"></div><div class="css-g5y9jx r-cpet4d r-u8s1d r-b7v2zw r-1hjwoze r-1e4y36e r-1olvpj4 r-12ym1je"></div><div dir="auto" class="css-146c3p1 r-q4m81j r-b0mps" style="font-size:40px;line-height:50px">☕</div></div><div class="css-g5y9jx r-1599tul r-kzbkwu r-3o4zer r-m611by"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-csbsxt r-1gkfh8e r-b88u0q">🍫<!-- --> <!-- -->Chocolate</div><div dir="auto" class="css-146c3p1 r-8akbws r-krxsd3 r-dnmrzs r-1qsk4np r-1udbk01 r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo r-1nrc83j" style="-webkit-line-clamp:2">Brownie en taza (microondas)</div><div class="css-g5y9jx r-1awozwy r-18u37iz r-580adz r-1bymd8e"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:13px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div><div dir="auto" class="css-146c3p1 r-1g6q720 r-1enofrn r-1kfrs79">5 min</div></div></div></button><button aria-label="Añadir a favoritos" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-1awozwy r-6026j r-1ojx0r r-rs99b7 r-952q7k r-1777fci r-u8s1d r-3mc0re r-1yxedwg" style="width:31.5px;height:31.5px;border-top-left-radius:15.75px;border-top-right-radius:15.75px;border-bottom-right-radius:15.75px;border-bottom-left-radius:15.75px" type="button"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:15px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div></button></div><div class="css-g5y9jx r-14lw9ot r-y47klf r-952q7k" style="width:186px"><button aria-label="Batido de fresa cremoso. 5 min. Fácil." role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-14lw9ot r-y47klf r-1udh08x" type="button"><div class="css-g5y9jx r-1awozwy r-1777fci r-1udh08x r-1njcn02" style="border-top-left-radius:0px;border-top-right-radius:0px;border-bottom-right-radius:0px;border-bottom-left-radius:0px;background-image:linear-gradient(135deg, rgba(197,107,155,1.00), rgba(239,195,218,1.00))"><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-1njcn02 r-rvvkzv r-r4sy7n r-7bouqp"></div><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-dixax5 r-1k9zyfm r-zmwll6 r-1ey2ra3"></div><div class="css-g5y9jx r-cpet4d r-u8s1d r-b7v2zw r-1hjwoze r-1e4y36e r-1olvpj4 r-12ym1je"></div><div dir="auto" class="css-146c3p1 r-q4m81j r-b0mps" style="font-size:40px;line-height:50px">🍓</div></div><div class="css-g5y9jx r-1599tul r-kzbkwu r-3o4zer r-m611by"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-csbsxt r-1gkfh8e r-b88u0q">🥤<!-- --> <!-- -->Bebidas</div><div dir="auto" class="css-146c3p1 r-8akbws r-krxsd3 r-dnmrzs r-1qsk4np r-1udbk01 r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo r-1nrc83j" style="-webkit-line-clamp:2">Batido de fresa cremoso</div><div class="css-g5y9jx r-1awozwy r-18u37iz r-580adz r-1bymd8e"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:13px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div><div dir="auto" class="css-146c3p1 r-1g6q720 r-1enofrn r-1kfrs79">5 min</div></div></div></button><button aria-label="Añadir a favoritos" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-1awozwy r-6026j r-1ojx0r r-rs99b7 r-952q7k r-1777fci r-u8s1d r-3mc0re r-1yxedwg" style="width:31.5px;height:31.5px;border-top-left-radius:15.75px;border-top-right-radius:15.75px;border-bottom-right-radius:15.75px;border-bottom-left-radius:15.75px" type="button"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:15px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div></button></div><div class="css-g5y9jx r-14lw9ot r-y47klf r-952q7k" style="width:186px"><button aria-label="Batido de plátano y chocolate. 5 min. Fácil." role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-14lw9ot r-y47klf r-1udh08x" type="button"><div class="css-g5y9jx r-1awozwy r-1777fci r-1udh08x r-1njcn02" style="border-top-left-radius:0px;border-top-right-radius:0px;border-bottom-right-radius:0px;border-bottom-left-radius:0px;background-image:linear-gradient(135deg, rgba(197,107,155,1.00), rgba(239,195,218,1.00))"><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-1njcn02 r-rvvkzv r-r4sy7n r-7bouqp"></div><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-dixax5 r-1k9zyfm r-zmwll6 r-1ey2ra3"></div><div class="css-g5y9jx r-cpet4d r-u8s1d r-b7v2zw r-1hjwoze r-1e4y36e r-1olvpj4 r-12ym1je"></div><div dir="auto" class="css-146c3p1 r-q4m81j r-b0mps" style="font-size:40px;line-height:50px">🍌</div></div><div class="css-g5y9jx r-1599tul r-kzbkwu r-3o4zer r-m611by"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-csbsxt r-1gkfh8e r-b88u0q">🥤<!-- --> <!-- -->Bebidas</div><div dir="auto" class="css-146c3p1 r-8akbws r-krxsd3 r-dnmrzs r-1qsk4np r-1udbk01 r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo r-1nrc83j" style="-webkit-line-clamp:2">Batido de plátano y chocolate</div><div class="css-g5y9jx r-1awozwy r-18u37iz r-580adz r-1bymd8e"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:13px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div><div dir="auto" class="css-146c3p1 r-1g6q720 r-1enofrn r-1kfrs79">5 min</div></div></div></button><button aria-label="Añadir a favoritos" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-1awozwy r-6026j r-1ojx0r r-rs99b7 r-952q7k r-1777fci r-u8s1d r-3mc0re r-1yxedwg" style="width:31.5px;height:31.5px;border-top-left-radius:15.75px;border-top-right-radius:15.75px;border-bottom-right-radius:15.75px;border-bottom-left-radius:15.75px" type="button"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:15px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div></button></div><div class="css-g5y9jx r-14lw9ot r-y47klf r-952q7k" style="width:186px"><button aria-label="Smoothie de mango y coco. 5 min. Fácil." role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-14lw9ot r-y47klf r-1udh08x" type="button"><div class="css-g5y9jx r-1awozwy r-1777fci r-1udh08x r-1njcn02" style="border-top-left-radius:0px;border-top-right-radius:0px;border-bottom-right-radius:0px;border-bottom-left-radius:0px;background-image:linear-gradient(135deg, rgba(197,107,155,1.00), rgba(239,195,218,1.00))"><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-1njcn02 r-rvvkzv r-r4sy7n r-7bouqp"></div><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-dixax5 r-1k9zyfm r-zmwll6 r-1ey2ra3"></div><div class="css-g5y9jx r-cpet4d r-u8s1d r-b7v2zw r-1hjwoze r-1e4y36e r-1olvpj4 r-12ym1je"></div><div dir="auto" class="css-146c3p1 r-q4m81j r-b0mps" style="font-size:40px;line-height:50px">🥭</div></div><div class="css-g5y9jx r-1599tul r-kzbkwu r-3o4zer r-m611by"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-csbsxt r-1gkfh8e r-b88u0q">🥤<!-- --> <!-- -->Bebidas</div><div dir="auto" class="css-146c3p1 r-8akbws r-krxsd3 r-dnmrzs r-1qsk4np r-1udbk01 r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo r-1nrc83j" style="-webkit-line-clamp:2">Smoothie de mango y coco</div><div class="css-g5y9jx r-1awozwy r-18u37iz r-580adz r-1bymd8e"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:13px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div><div dir="auto" class="css-146c3p1 r-1g6q720 r-1enofrn r-1kfrs79">5 min</div></div></div></button><button aria-label="Añadir a favoritos" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-1awozwy r-6026j r-1ojx0r r-rs99b7 r-952q7k r-1777fci r-u8s1d r-3mc0re r-1yxedwg" style="width:31.5px;height:31.5px;border-top-left-radius:15.75px;border-top-right-radius:15.75px;border-bottom-right-radius:15.75px;border-bottom-left-radius:15.75px" type="button"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:15px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div></button></div><div class="css-g5y9jx r-14lw9ot r-y47klf r-952q7k" style="width:186px"><button aria-label="Batido de galleta y vainilla. 10 min. Fácil." role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-14lw9ot r-y47klf r-1udh08x" type="button"><div class="css-g5y9jx r-1awozwy r-1777fci r-1udh08x r-1njcn02" style="border-top-left-radius:0px;border-top-right-radius:0px;border-bottom-right-radius:0px;border-bottom-left-radius:0px;background-image:linear-gradient(135deg, rgba(197,107,155,1.00), rgba(239,195,218,1.00))"><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-1njcn02 r-rvvkzv r-r4sy7n r-7bouqp"></div><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-dixax5 r-1k9zyfm r-zmwll6 r-1ey2ra3"></div><div class="css-g5y9jx r-cpet4d r-u8s1d r-b7v2zw r-1hjwoze r-1e4y36e r-1olvpj4 r-12ym1je"></div><div dir="auto" class="css-146c3p1 r-q4m81j r-b0mps" style="font-size:40px;line-height:50px">🍪</div></div><div class="css-g5y9jx r-1599tul r-kzbkwu r-3o4zer r-m611by"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-csbsxt r-1gkfh8e r-b88u0q">🥤<!-- --> <!-- -->Bebidas</div><div dir="auto" class="css-146c3p1 r-8akbws r-krxsd3 r-dnmrzs r-1qsk4np r-1udbk01 r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo r-1nrc83j" style="-webkit-line-clamp:2">Batido de galleta y vainilla</div><div class="css-g5y9jx r-1awozwy r-18u37iz r-580adz r-1bymd8e"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:13px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div><div dir="auto" class="css-146c3p1 r-1g6q720 r-1enofrn r-1kfrs79">10 min</div></div></div></button><button aria-label="Añadir a favoritos" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-1awozwy r-6026j r-1ojx0r r-rs99b7 r-952q7k r-1777fci r-u8s1d r-3mc0re r-1yxedwg" style="width:31.5px;height:31.5px;border-top-left-radius:15.75px;border-top-right-radius:15.75px;border-bottom-right-radius:15.75px;border-bottom-left-radius:15.75px" type="button"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:15px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div></button></div><div class="css-g5y9jx r-14lw9ot r-y47klf r-952q7k" style="width:186px"><button aria-label="Chocolate caliente espeso. 15 min. Fácil." role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-14lw9ot r-y47klf r-1udh08x" type="button"><div class="css-g5y9jx r-1awozwy r-1777fci r-1udh08x r-1njcn02" style="border-top-left-radius:0px;border-top-right-radius:0px;border-bottom-right-radius:0px;border-bottom-left-radius:0px;background-image:linear-gradient(135deg, rgba(197,107,155,1.00), rgba(239,195,218,1.00))"><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-1njcn02 r-rvvkzv r-r4sy7n r-7bouqp"></div><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-dixax5 r-1k9zyfm r-zmwll6 r-1ey2ra3"></div><div class="css-g5y9jx r-cpet4d r-u8s1d r-b7v2zw r-1hjwoze r-1e4y36e r-1olvpj4 r-12ym1je"></div><div dir="auto" class="css-146c3p1 r-q4m81j r-b0mps" style="font-size:40px;line-height:50px">☕</div></div><div class="css-g5y9jx r-1599tul r-kzbkwu r-3o4zer r-m611by"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-csbsxt r-1gkfh8e r-b88u0q">🥤<!-- --> <!-- -->Bebidas</div><div dir="auto" class="css-146c3p1 r-8akbws r-krxsd3 r-dnmrzs r-1qsk4np r-1udbk01 r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo r-1nrc83j" style="-webkit-line-clamp:2">Chocolate caliente espeso</div><div class="css-g5y9jx r-1awozwy r-18u37iz r-580adz r-1bymd8e"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:13px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div><div dir="auto" class="css-146c3p1 r-1g6q720 r-1enofrn r-1kfrs79">15 min</div></div></div></button><button aria-label="Añadir a favoritos" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-1awozwy r-6026j r-1ojx0r r-rs99b7 r-952q7k r-1777fci r-u8s1d r-3mc0re r-1yxedwg" style="width:31.5px;height:31.5px;border-top-left-radius:15.75px;border-top-right-radius:15.75px;border-bottom-right-radius:15.75px;border-bottom-left-radius:15.75px" type="button"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:15px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div></button></div><div class="css-g5y9jx r-14lw9ot r-y47klf r-952q7k" style="width:186px"><button aria-label="Plátanos fritos con canela y azúcar. 20 min. Fácil." role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-14lw9ot r-y47klf r-1udh08x" type="button"><div class="css-g5y9jx r-1awozwy r-1777fci r-1udh08x r-1njcn02" style="border-top-left-radius:0px;border-top-right-radius:0px;border-bottom-right-radius:0px;border-bottom-left-radius:0px;background-image:linear-gradient(135deg, rgba(240,122,79,1.00), rgba(250,194,168,1.00))"><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-1njcn02 r-rvvkzv r-r4sy7n r-7bouqp"></div><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-dixax5 r-1k9zyfm r-zmwll6 r-1ey2ra3"></div><div class="css-g5y9jx r-cpet4d r-u8s1d r-b7v2zw r-1hjwoze r-1e4y36e r-1olvpj4 r-12ym1je"></div><div dir="auto" class="css-146c3p1 r-q4m81j r-b0mps" style="font-size:40px;line-height:50px">🍌</div></div><div class="css-g5y9jx r-1599tul r-kzbkwu r-3o4zer r-m611by"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-csbsxt r-1gkfh8e r-b88u0q">🍩<!-- --> <!-- -->Fritos</div><div dir="auto" class="css-146c3p1 r-8akbws r-krxsd3 r-dnmrzs r-1qsk4np r-1udbk01 r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo r-1nrc83j" style="-webkit-line-clamp:2">Plátanos fritos con canela y azúcar</div><div class="css-g5y9jx r-1awozwy r-18u37iz r-580adz r-1bymd8e"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:13px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div><div dir="auto" class="css-146c3p1 r-1g6q720 r-1enofrn r-1kfrs79">20 min</div></div></div></button><button aria-label="Añadir a favoritos" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-1awozwy r-6026j r-1ojx0r r-rs99b7 r-952q7k r-1777fci r-u8s1d r-3mc0re r-1yxedwg" style="width:31.5px;height:31.5px;border-top-left-radius:15.75px;border-top-right-radius:15.75px;border-bottom-right-radius:15.75px;border-bottom-left-radius:15.75px" type="button"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:15px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div></button></div><div class="css-g5y9jx r-14lw9ot r-y47klf r-952q7k" style="width:186px"><button aria-label="Frappé de café casero. 25 min. Fácil." role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-14lw9ot r-y47klf r-1udh08x" type="button"><div class="css-g5y9jx r-1awozwy r-1777fci r-1udh08x r-1njcn02" style="border-top-left-radius:0px;border-top-right-radius:0px;border-bottom-right-radius:0px;border-bottom-left-radius:0px;background-image:linear-gradient(135deg, rgba(197,107,155,1.00), rgba(239,195,218,1.00))"><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-1njcn02 r-rvvkzv r-r4sy7n r-7bouqp"></div><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-dixax5 r-1k9zyfm r-zmwll6 r-1ey2ra3"></div><div class="css-g5y9jx r-cpet4d r-u8s1d r-b7v2zw r-1hjwoze r-1e4y36e r-1olvpj4 r-12ym1je"></div><div dir="auto" class="css-146c3p1 r-q4m81j r-b0mps" style="font-size:40px;line-height:50px">🧋</div></div><div class="css-g5y9jx r-1599tul r-kzbkwu r-3o4zer r-m611by"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-csbsxt r-1gkfh8e r-b88u0q">🥤<!-- --> <!-- -->Bebidas</div><div dir="auto" class="css-146c3p1 r-8akbws r-krxsd3 r-dnmrzs r-1qsk4np r-1udbk01 r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo r-1nrc83j" style="-webkit-line-clamp:2">Frappé de café casero</div><div class="css-g5y9jx r-1awozwy r-18u37iz r-580adz r-1bymd8e"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:13px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div><div dir="auto" class="css-146c3p1 r-1g6q720 r-1enofrn r-1kfrs79">25 min</div></div></div></button><button aria-label="Añadir a favoritos" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-1awozwy r-6026j r-1ojx0r r-rs99b7 r-952q7k r-1777fci r-u8s1d r-3mc0re r-1yxedwg" style="width:31.5px;height:31.5px;border-top-left-radius:15.75px;border-top-right-radius:15.75px;border-bottom-right-radius:15.75px;border-bottom-left-radius:15.75px" type="button"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:15px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div></button></div></div></div></div><div class="css-g5y9jx r-1no09lo" data-testid="carousel-sin-horno"><div class="css-g5y9jx r-obd0qt r-18u37iz r-f4gmv6 r-1wtj0ep r-15zivkp"><div class="css-g5y9jx r-13awgt0 r-1599tul"><div dir="auto" class="css-146c3p1 r-1whjwjp r-jfcjjc r-evnaw r-b88u0q r-afbznj r-vrz42v">Sin encender el horno</div><div dir="auto" class="css-146c3p1 r-1g6q720 r-vbi3md r-hjklzo">De la nevera o la sartén directos a la mesa · 57 recetas</div></div><div class="css-g5y9jx r-1awozwy r-18u37iz r-1i71y14"><button aria-label="Ver todas" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-1awozwy r-18u37iz r-z5qs1h r-cnw61z r-1m04atk" type="button"><div dir="auto" class="css-146c3p1 r-1vqqsg3 r-vbi3md r-b88u0q">Ver todas</div><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:15px;color:rgba(214,69,107,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div></button><div class="css-g5y9jx r-18u37iz r-1cmwbt1"><button aria-disabled="true" disabled="" aria-label="Ver recetas anteriores" role="button" tabindex="-1" class="css-g5y9jx r-12vffkv r-1awozwy r-14lw9ot r-1mh7vol r-6ncur5 r-1rf8fdq r-952q7k r-1r8g8re r-1777fci r-1acpoxo r-6pziz6" type="button"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:18px;color:rgba(155,135,122,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div></button><button aria-disabled="true" disabled="" aria-label="Ver más recetas" role="button" tabindex="-1" class="css-g5y9jx r-12vffkv r-1awozwy r-14lw9ot r-1mh7vol r-6ncur5 r-1rf8fdq r-952q7k r-1r8g8re r-1777fci r-1acpoxo r-6pziz6" type="button"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:18px;color:rgba(155,135,122,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div></button></div></div></div><div class="css-g5y9jx r-150rngu r-18u37iz r-16y2uox r-1wbh5a2 r-lltvgl r-buy8e9 r-agouwx r-2eszeu"><div class="css-g5y9jx r-18u37iz r-1i71y14 r-1l7z4oj r-lzsi8w r-tskmnb"><div class="css-g5y9jx r-14lw9ot r-y47klf r-952q7k" style="width:186px"><button aria-label="Cheesecake de frutos rojos sin horno. 4 h 40 min. Media." role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-14lw9ot r-y47klf r-1udh08x" type="button"><div class="css-g5y9jx r-1awozwy r-1777fci r-1udh08x r-1njcn02" style="border-top-left-radius:0px;border-top-right-radius:0px;border-bottom-right-radius:0px;border-bottom-left-radius:0px;background-image:linear-gradient(135deg, rgba(246,196,83,1.00), rgba(252,231,178,1.00))"><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-1njcn02 r-rvvkzv r-r4sy7n r-7bouqp"></div><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-dixax5 r-1k9zyfm r-zmwll6 r-1ey2ra3"></div><div class="css-g5y9jx r-cpet4d r-u8s1d r-b7v2zw r-1hjwoze r-1e4y36e r-1olvpj4 r-12ym1je"></div><div dir="auto" class="css-146c3p1 r-q4m81j r-b0mps" style="font-size:40px;line-height:50px">🫐</div></div><div class="css-g5y9jx r-1599tul r-kzbkwu r-3o4zer r-m611by"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-csbsxt r-1gkfh8e r-b88u0q">🥧<!-- --> <!-- -->Tartas</div><div dir="auto" class="css-146c3p1 r-8akbws r-krxsd3 r-dnmrzs r-1qsk4np r-1udbk01 r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo r-1nrc83j" style="-webkit-line-clamp:2">Cheesecake de frutos rojos sin horno</div><div class="css-g5y9jx r-1awozwy r-18u37iz r-580adz r-1bymd8e"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:13px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div><div dir="auto" class="css-146c3p1 r-1g6q720 r-1enofrn r-1kfrs79">4 h 40 min</div></div></div></button><button aria-label="Añadir a favoritos" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-1awozwy r-6026j r-1ojx0r r-rs99b7 r-952q7k r-1777fci r-u8s1d r-3mc0re r-1yxedwg" style="width:31.5px;height:31.5px;border-top-left-radius:15.75px;border-top-right-radius:15.75px;border-bottom-right-radius:15.75px;border-bottom-left-radius:15.75px" type="button"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:15px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div></button></div><div class="css-g5y9jx r-14lw9ot r-y47klf r-952q7k" style="width:186px"><button aria-label="Key lime pie (tarta de lima). 3 h 35 min. Fácil." role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-14lw9ot r-y47klf r-1udh08x" type="button"><div class="css-g5y9jx r-1awozwy r-1777fci r-1udh08x r-1njcn02" style="border-top-left-radius:0px;border-top-right-radius:0px;border-bottom-right-radius:0px;border-bottom-left-radius:0px;background-image:linear-gradient(135deg, rgba(246,196,83,1.00), rgba(252,231,178,1.00))"><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-1njcn02 r-rvvkzv r-r4sy7n r-7bouqp"></div><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-dixax5 r-1k9zyfm r-zmwll6 r-1ey2ra3"></div><div class="css-g5y9jx r-cpet4d r-u8s1d r-b7v2zw r-1hjwoze r-1e4y36e r-1olvpj4 r-12ym1je"></div><div dir="auto" class="css-146c3p1 r-q4m81j r-b0mps" style="font-size:40px;line-height:50px">🍈</div></div><div class="css-g5y9jx r-1599tul r-kzbkwu r-3o4zer r-m611by"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-csbsxt r-1gkfh8e r-b88u0q">🥧<!-- --> <!-- -->Tartas</div><div dir="auto" class="css-146c3p1 r-8akbws r-krxsd3 r-dnmrzs r-1qsk4np r-1udbk01 r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo r-1nrc83j" style="-webkit-line-clamp:2">Key lime pie (tarta de lima)</div><div class="css-g5y9jx r-1awozwy r-18u37iz r-580adz r-1bymd8e"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:13px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div><div dir="auto" class="css-146c3p1 r-1g6q720 r-1enofrn r-1kfrs79">3 h 35 min</div></div></div></button><button aria-label="Añadir a favoritos" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-1awozwy r-6026j r-1ojx0r r-rs99b7 r-952q7k r-1777fci r-u8s1d r-3mc0re r-1yxedwg" style="width:31.5px;height:31.5px;border-top-left-radius:15.75px;border-top-right-radius:15.75px;border-bottom-right-radius:15.75px;border-bottom-left-radius:15.75px" type="button"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:15px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div></button></div><div class="css-g5y9jx r-14lw9ot r-y47klf r-952q7k" style="width:186px"><button aria-label="Trufas de chocolate. 1 h 50 min. Fácil." role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-14lw9ot r-y47klf r-1udh08x" type="button"><div class="css-g5y9jx r-1awozwy r-1777fci r-1udh08x r-1njcn02" style="border-top-left-radius:0px;border-top-right-radius:0px;border-bottom-right-radius:0px;border-bottom-left-radius:0px;background-image:linear-gradient(135deg, rgba(138,90,68,1.00), rgba(201,162,142,1.00))"><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-1njcn02 r-rvvkzv r-r4sy7n r-7bouqp"></div><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-dixax5 r-1k9zyfm r-zmwll6 r-1ey2ra3"></div><div class="css-g5y9jx r-cpet4d r-u8s1d r-b7v2zw r-1hjwoze r-1e4y36e r-1olvpj4 r-12ym1je"></div><div dir="auto" class="css-146c3p1 r-q4m81j r-b0mps" style="font-size:40px;line-height:50px">🟤</div></div><div class="css-g5y9jx r-1599tul r-kzbkwu r-3o4zer r-m611by"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-csbsxt r-1gkfh8e r-b88u0q">🍫<!-- --> <!-- -->Chocolate</div><div dir="auto" class="css-146c3p1 r-8akbws r-krxsd3 r-dnmrzs r-1qsk4np r-1udbk01 r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo r-1nrc83j" style="-webkit-line-clamp:2">Trufas de chocolate</div><div class="css-g5y9jx r-1awozwy r-18u37iz r-580adz r-1bymd8e"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:13px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div><div dir="auto" class="css-146c3p1 r-1g6q720 r-1enofrn r-1kfrs79">1 h 50 min</div></div></div></button><button aria-label="Añadir a favoritos" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-1awozwy r-6026j r-1ojx0r r-rs99b7 r-952q7k r-1777fci r-u8s1d r-3mc0re r-1yxedwg" style="width:31.5px;height:31.5px;border-top-left-radius:15.75px;border-top-right-radius:15.75px;border-bottom-right-radius:15.75px;border-bottom-left-radius:15.75px" type="button"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:15px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div></button></div><div class="css-g5y9jx r-14lw9ot r-y47klf r-952q7k" style="width:186px"><button aria-label="Salchichón de chocolate. 4 h 20 min. Fácil." role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-14lw9ot r-y47klf r-1udh08x" type="button"><div class="css-g5y9jx r-1awozwy r-1777fci r-1udh08x r-1njcn02" style="border-top-left-radius:0px;border-top-right-radius:0px;border-bottom-right-radius:0px;border-bottom-left-radius:0px;background-image:linear-gradient(135deg, rgba(138,90,68,1.00), rgba(201,162,142,1.00))"><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-1njcn02 r-rvvkzv r-r4sy7n r-7bouqp"></div><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-dixax5 r-1k9zyfm r-zmwll6 r-1ey2ra3"></div><div class="css-g5y9jx r-cpet4d r-u8s1d r-b7v2zw r-1hjwoze r-1e4y36e r-1olvpj4 r-12ym1je"></div><div dir="auto" class="css-146c3p1 r-q4m81j r-b0mps" style="font-size:40px;line-height:50px">🍫</div></div><div class="css-g5y9jx r-1599tul r-kzbkwu r-3o4zer r-m611by"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-csbsxt r-1gkfh8e r-b88u0q">🍫<!-- --> <!-- -->Chocolate</div><div dir="auto" class="css-146c3p1 r-8akbws r-krxsd3 r-dnmrzs r-1qsk4np r-1udbk01 r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo r-1nrc83j" style="-webkit-line-clamp:2">Salchichón de chocolate</div><div class="css-g5y9jx r-1awozwy r-18u37iz r-580adz r-1bymd8e"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:13px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div><div dir="auto" class="css-146c3p1 r-1g6q720 r-1enofrn r-1kfrs79">4 h 20 min</div></div></div></button><button aria-label="Añadir a favoritos" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-1awozwy r-6026j r-1ojx0r r-rs99b7 r-952q7k r-1777fci r-u8s1d r-3mc0re r-1yxedwg" style="width:31.5px;height:31.5px;border-top-left-radius:15.75px;border-top-right-radius:15.75px;border-bottom-right-radius:15.75px;border-bottom-left-radius:15.75px" type="button"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:15px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div></button></div><div class="css-g5y9jx r-14lw9ot r-y47klf r-952q7k" style="width:186px"><button aria-label="Brownie en taza (microondas). 5 min. Fácil." role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-14lw9ot r-y47klf r-1udh08x" type="button"><div class="css-g5y9jx r-1awozwy r-1777fci r-1udh08x r-1njcn02" style="border-top-left-radius:0px;border-top-right-radius:0px;border-bottom-right-radius:0px;border-bottom-left-radius:0px;background-image:linear-gradient(135deg, rgba(138,90,68,1.00), rgba(201,162,142,1.00))"><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-1njcn02 r-rvvkzv r-r4sy7n r-7bouqp"></div><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-dixax5 r-1k9zyfm r-zmwll6 r-1ey2ra3"></div><div class="css-g5y9jx r-cpet4d r-u8s1d r-b7v2zw r-1hjwoze r-1e4y36e r-1olvpj4 r-12ym1je"></div><div dir="auto" class="css-146c3p1 r-q4m81j r-b0mps" style="font-size:40px;line-height:50px">☕</div></div><div class="css-g5y9jx r-1599tul r-kzbkwu r-3o4zer r-m611by"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-csbsxt r-1gkfh8e r-b88u0q">🍫<!-- --> <!-- -->Chocolate</div><div dir="auto" class="css-146c3p1 r-8akbws r-krxsd3 r-dnmrzs r-1qsk4np r-1udbk01 r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo r-1nrc83j" style="-webkit-line-clamp:2">Brownie en taza (microondas)</div><div class="css-g5y9jx r-1awozwy r-18u37iz r-580adz r-1bymd8e"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:13px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div><div dir="auto" class="css-146c3p1 r-1g6q720 r-1enofrn r-1kfrs79">5 min</div></div></div></button><button aria-label="Añadir a favoritos" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-1awozwy r-6026j r-1ojx0r r-rs99b7 r-952q7k r-1777fci r-u8s1d r-3mc0re r-1yxedwg" style="width:31.5px;height:31.5px;border-top-left-radius:15.75px;border-top-right-radius:15.75px;border-bottom-right-radius:15.75px;border-bottom-left-radius:15.75px" type="button"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:15px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div></button></div><div class="css-g5y9jx r-14lw9ot r-y47klf r-952q7k" style="width:186px"><button aria-label="Bombones de coco y chocolate. 1 h 25 min. Fácil." role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-14lw9ot r-y47klf r-1udh08x" type="button"><div class="css-g5y9jx r-1awozwy r-1777fci r-1udh08x r-1njcn02" style="border-top-left-radius:0px;border-top-right-radius:0px;border-bottom-right-radius:0px;border-bottom-left-radius:0px;background-image:linear-gradient(135deg, rgba(138,90,68,1.00), rgba(201,162,142,1.00))"><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-1njcn02 r-rvvkzv r-r4sy7n r-7bouqp"></div><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-dixax5 r-1k9zyfm r-zmwll6 r-1ey2ra3"></div><div class="css-g5y9jx r-cpet4d r-u8s1d r-b7v2zw r-1hjwoze r-1e4y36e r-1olvpj4 r-12ym1je"></div><div dir="auto" class="css-146c3p1 r-q4m81j r-b0mps" style="font-size:40px;line-height:50px">🥥</div></div><div class="css-g5y9jx r-1599tul r-kzbkwu r-3o4zer r-m611by"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-csbsxt r-1gkfh8e r-b88u0q">🍫<!-- --> <!-- -->Chocolate</div><div dir="auto" class="css-146c3p1 r-8akbws r-krxsd3 r-dnmrzs r-1qsk4np r-1udbk01 r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo r-1nrc83j" style="-webkit-line-clamp:2">Bombones de coco y chocolate</div><div class="css-g5y9jx r-1awozwy r-18u37iz r-580adz r-1bymd8e"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:13px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div><div dir="auto" class="css-146c3p1 r-1g6q720 r-1enofrn r-1kfrs79">1 h 25 min</div></div></div></button><button aria-label="Añadir a favoritos" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-1awozwy r-6026j r-1ojx0r r-rs99b7 r-952q7k r-1777fci r-u8s1d r-3mc0re r-1yxedwg" style="width:31.5px;height:31.5px;border-top-left-radius:15.75px;border-top-right-radius:15.75px;border-bottom-right-radius:15.75px;border-bottom-left-radius:15.75px" type="button"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:15px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div></button></div><div class="css-g5y9jx r-14lw9ot r-y47klf r-952q7k" style="width:186px"><button aria-label="Arroz con leche cremoso. 1 h 20 min. Fácil." role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-14lw9ot r-y47klf r-1udh08x" type="button"><div class="css-g5y9jx r-1awozwy r-1777fci r-1udh08x r-1njcn02" style="border-top-left-radius:0px;border-top-right-radius:0px;border-bottom-right-radius:0px;border-bottom-left-radius:0px;background-image:linear-gradient(135deg, rgba(237,168,58,1.00), rgba(249,215,150,1.00))"><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-1njcn02 r-rvvkzv r-r4sy7n r-7bouqp"></div><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-dixax5 r-1k9zyfm r-zmwll6 r-1ey2ra3"></div><div class="css-g5y9jx r-cpet4d r-u8s1d r-b7v2zw r-1hjwoze r-1e4y36e r-1olvpj4 r-12ym1je"></div><div dir="auto" class="css-146c3p1 r-q4m81j r-b0mps" style="font-size:40px;line-height:50px">🍚</div></div><div class="css-g5y9jx r-1599tul r-kzbkwu r-3o4zer r-m611by"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-csbsxt r-1gkfh8e r-b88u0q">🍮<!-- --> <!-- -->De cuchara</div><div dir="auto" class="css-146c3p1 r-8akbws r-krxsd3 r-dnmrzs r-1qsk4np r-1udbk01 r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo r-1nrc83j" style="-webkit-line-clamp:2">Arroz con leche cremoso</div><div class="css-g5y9jx r-1awozwy r-18u37iz r-580adz r-1bymd8e"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:13px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div><div dir="auto" class="css-146c3p1 r-1g6q720 r-1enofrn r-1kfrs79">1 h 20 min</div></div></div></button><button aria-label="Añadir a favoritos" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-1awozwy r-6026j r-1ojx0r r-rs99b7 r-952q7k r-1777fci r-u8s1d r-3mc0re r-1yxedwg" style="width:31.5px;height:31.5px;border-top-left-radius:15.75px;border-top-right-radius:15.75px;border-bottom-right-radius:15.75px;border-bottom-left-radius:15.75px" type="button"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:15px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div></button></div><div class="css-g5y9jx r-14lw9ot r-y47klf r-952q7k" style="width:186px"><button aria-label="Mousse de chocolate. 3 h 25 min. Fácil." role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-14lw9ot r-y47klf r-1udh08x" type="button"><div class="css-g5y9jx r-1awozwy r-1777fci r-1udh08x r-1njcn02" style="border-top-left-radius:0px;border-top-right-radius:0px;border-bottom-right-radius:0px;border-bottom-left-radius:0px;background-image:linear-gradient(135deg, rgba(237,168,58,1.00), rgba(249,215,150,1.00))"><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-1njcn02 r-rvvkzv r-r4sy7n r-7bouqp"></div><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-dixax5 r-1k9zyfm r-zmwll6 r-1ey2ra3"></div><div class="css-g5y9jx r-cpet4d r-u8s1d r-b7v2zw r-1hjwoze r-1e4y36e r-1olvpj4 r-12ym1je"></div><div dir="auto" class="css-146c3p1 r-q4m81j r-b0mps" style="font-size:40px;line-height:50px">🍫</div></div><div class="css-g5y9jx r-1599tul r-kzbkwu r-3o4zer r-m611by"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-csbsxt r-1gkfh8e r-b88u0q">🍮<!-- --> <!-- -->De cuchara</div><div dir="auto" class="css-146c3p1 r-8akbws r-krxsd3 r-dnmrzs r-1qsk4np r-1udbk01 r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo r-1nrc83j" style="-webkit-line-clamp:2">Mousse de chocolate</div><div class="css-g5y9jx r-1awozwy r-18u37iz r-580adz r-1bymd8e"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:13px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div><div dir="auto" class="css-146c3p1 r-1g6q720 r-1enofrn r-1kfrs79">3 h 25 min</div></div></div></button><button aria-label="Añadir a favoritos" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-1awozwy r-6026j r-1ojx0r r-rs99b7 r-952q7k r-1777fci r-u8s1d r-3mc0re r-1yxedwg" style="width:31.5px;height:31.5px;border-top-left-radius:15.75px;border-top-right-radius:15.75px;border-bottom-right-radius:15.75px;border-bottom-left-radius:15.75px" type="button"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:15px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div></button></div><div class="css-g5y9jx r-14lw9ot r-y47klf r-952q7k" style="width:186px"><button aria-label="Mousse de limón. 4 h 20 min. Fácil." role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-14lw9ot r-y47klf r-1udh08x" type="button"><div class="css-g5y9jx r-1awozwy r-1777fci r-1udh08x r-1njcn02" style="border-top-left-radius:0px;border-top-right-radius:0px;border-bottom-right-radius:0px;border-bottom-left-radius:0px;background-image:linear-gradient(135deg, rgba(237,168,58,1.00), rgba(249,215,150,1.00))"><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-1njcn02 r-rvvkzv r-r4sy7n r-7bouqp"></div><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-dixax5 r-1k9zyfm r-zmwll6 r-1ey2ra3"></div><div class="css-g5y9jx r-cpet4d r-u8s1d r-b7v2zw r-1hjwoze r-1e4y36e r-1olvpj4 r-12ym1je"></div><div dir="auto" class="css-146c3p1 r-q4m81j r-b0mps" style="font-size:40px;line-height:50px">🍋</div></div><div class="css-g5y9jx r-1599tul r-kzbkwu r-3o4zer r-m611by"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-csbsxt r-1gkfh8e r-b88u0q">🍮<!-- --> <!-- -->De cuchara</div><div dir="auto" class="css-146c3p1 r-8akbws r-krxsd3 r-dnmrzs r-1qsk4np r-1udbk01 r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo r-1nrc83j" style="-webkit-line-clamp:2">Mousse de limón</div><div class="css-g5y9jx r-1awozwy r-18u37iz r-580adz r-1bymd8e"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:13px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div><div dir="auto" class="css-146c3p1 r-1g6q720 r-1enofrn r-1kfrs79">4 h 20 min</div></div></div></button><button aria-label="Añadir a favoritos" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-1awozwy r-6026j r-1ojx0r r-rs99b7 r-952q7k r-1777fci r-u8s1d r-3mc0re r-1yxedwg" style="width:31.5px;height:31.5px;border-top-left-radius:15.75px;border-top-right-radius:15.75px;border-bottom-right-radius:15.75px;border-bottom-left-radius:15.75px" type="button"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:15px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div></button></div><div class="css-g5y9jx r-14lw9ot r-y47klf r-952q7k" style="width:186px"><button aria-label="Mousse de fresa. 4 h 20 min. Fácil." role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-14lw9ot r-y47klf r-1udh08x" type="button"><div class="css-g5y9jx r-1awozwy r-1777fci r-1udh08x r-1njcn02" style="border-top-left-radius:0px;border-top-right-radius:0px;border-bottom-right-radius:0px;border-bottom-left-radius:0px;background-image:linear-gradient(135deg, rgba(237,168,58,1.00), rgba(249,215,150,1.00))"><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-1njcn02 r-rvvkzv r-r4sy7n r-7bouqp"></div><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-dixax5 r-1k9zyfm r-zmwll6 r-1ey2ra3"></div><div class="css-g5y9jx r-cpet4d r-u8s1d r-b7v2zw r-1hjwoze r-1e4y36e r-1olvpj4 r-12ym1je"></div><div dir="auto" class="css-146c3p1 r-q4m81j r-b0mps" style="font-size:40px;line-height:50px">🍓</div></div><div class="css-g5y9jx r-1599tul r-kzbkwu r-3o4zer r-m611by"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-csbsxt r-1gkfh8e r-b88u0q">🍮<!-- --> <!-- -->De cuchara</div><div dir="auto" class="css-146c3p1 r-8akbws r-krxsd3 r-dnmrzs r-1qsk4np r-1udbk01 r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo r-1nrc83j" style="-webkit-line-clamp:2">Mousse de fresa</div><div class="css-g5y9jx r-1awozwy r-18u37iz r-580adz r-1bymd8e"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:13px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div><div dir="auto" class="css-146c3p1 r-1g6q720 r-1enofrn r-1kfrs79">4 h 20 min</div></div></div></button><button aria-label="Añadir a favoritos" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-1awozwy r-6026j r-1ojx0r r-rs99b7 r-952q7k r-1777fci r-u8s1d r-3mc0re r-1yxedwg" style="width:31.5px;height:31.5px;border-top-left-radius:15.75px;border-top-right-radius:15.75px;border-bottom-right-radius:15.75px;border-bottom-left-radius:15.75px" type="button"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:15px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div></button></div></div></div></div><div class="css-g5y9jx r-1no09lo" data-testid="carousel-veganas"><div class="css-g5y9jx r-obd0qt r-18u37iz r-f4gmv6 r-1wtj0ep r-15zivkp"><div class="css-g5y9jx r-13awgt0 r-1599tul"><div dir="auto" class="css-146c3p1 r-1whjwjp r-jfcjjc r-evnaw r-b88u0q r-afbznj r-vrz42v">Caprichos veganos</div><div dir="auto" class="css-146c3p1 r-1g6q720 r-vbi3md r-hjklzo">Sin ingredientes de origen animal · 20 recetas</div></div><div class="css-g5y9jx r-1awozwy r-18u37iz r-1i71y14"><button aria-label="Ver todas" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-1awozwy r-18u37iz r-z5qs1h r-cnw61z r-1m04atk" type="button"><div dir="auto" class="css-146c3p1 r-1vqqsg3 r-vbi3md r-b88u0q">Ver todas</div><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:15px;color:rgba(214,69,107,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div></button><div class="css-g5y9jx r-18u37iz r-1cmwbt1"><button aria-disabled="true" disabled="" aria-label="Ver recetas anteriores" role="button" tabindex="-1" class="css-g5y9jx r-12vffkv r-1awozwy r-14lw9ot r-1mh7vol r-6ncur5 r-1rf8fdq r-952q7k r-1r8g8re r-1777fci r-1acpoxo r-6pziz6" type="button"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:18px;color:rgba(155,135,122,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div></button><button aria-disabled="true" disabled="" aria-label="Ver más recetas" role="button" tabindex="-1" class="css-g5y9jx r-12vffkv r-1awozwy r-14lw9ot r-1mh7vol r-6ncur5 r-1rf8fdq r-952q7k r-1r8g8re r-1777fci r-1acpoxo r-6pziz6" type="button"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:18px;color:rgba(155,135,122,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div></button></div></div></div><div class="css-g5y9jx r-150rngu r-18u37iz r-16y2uox r-1wbh5a2 r-lltvgl r-buy8e9 r-agouwx r-2eszeu"><div class="css-g5y9jx r-18u37iz r-1i71y14 r-1l7z4oj r-lzsi8w r-tskmnb"><div class="css-g5y9jx r-14lw9ot r-y47klf r-952q7k" style="width:186px"><button aria-label="Helado de coco vegano. 6 h 15 min. Fácil." role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-14lw9ot r-y47klf r-1udh08x" type="button"><div class="css-g5y9jx r-1awozwy r-1777fci r-1udh08x r-1njcn02" style="border-top-left-radius:0px;border-top-right-radius:0px;border-bottom-right-radius:0px;border-bottom-left-radius:0px;background-image:linear-gradient(135deg, rgba(110,193,232,1.00), rgba(205,235,248,1.00))"><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-1njcn02 r-rvvkzv r-r4sy7n r-7bouqp"></div><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-dixax5 r-1k9zyfm r-zmwll6 r-1ey2ra3"></div><div class="css-g5y9jx r-cpet4d r-u8s1d r-b7v2zw r-1hjwoze r-1e4y36e r-1olvpj4 r-12ym1je"></div><div dir="auto" class="css-146c3p1 r-q4m81j r-b0mps" style="font-size:40px;line-height:50px">🥥</div></div><div class="css-g5y9jx r-1599tul r-kzbkwu r-3o4zer r-m611by"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-csbsxt r-1gkfh8e r-b88u0q">🍨<!-- --> <!-- -->Helados</div><div dir="auto" class="css-146c3p1 r-8akbws r-krxsd3 r-dnmrzs r-1qsk4np r-1udbk01 r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo r-1nrc83j" style="-webkit-line-clamp:2">Helado de coco vegano</div><div class="css-g5y9jx r-1awozwy r-18u37iz r-580adz r-1bymd8e"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:13px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div><div dir="auto" class="css-146c3p1 r-1g6q720 r-1enofrn r-1kfrs79">6 h 15 min</div></div></div></button><button aria-label="Añadir a favoritos" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-1awozwy r-6026j r-1ojx0r r-rs99b7 r-952q7k r-1777fci r-u8s1d r-3mc0re r-1yxedwg" style="width:31.5px;height:31.5px;border-top-left-radius:15.75px;border-top-right-radius:15.75px;border-bottom-right-radius:15.75px;border-bottom-left-radius:15.75px" type="button"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:15px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div></button></div><div class="css-g5y9jx r-14lw9ot r-y47klf r-952q7k" style="width:186px"><button aria-label="Helado de mango vegano. 6 h 15 min. Fácil." role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-14lw9ot r-y47klf r-1udh08x" type="button"><div class="css-g5y9jx r-1awozwy r-1777fci r-1udh08x r-1njcn02" style="border-top-left-radius:0px;border-top-right-radius:0px;border-bottom-right-radius:0px;border-bottom-left-radius:0px;background-image:linear-gradient(135deg, rgba(110,193,232,1.00), rgba(205,235,248,1.00))"><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-1njcn02 r-rvvkzv r-r4sy7n r-7bouqp"></div><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-dixax5 r-1k9zyfm r-zmwll6 r-1ey2ra3"></div><div class="css-g5y9jx r-cpet4d r-u8s1d r-b7v2zw r-1hjwoze r-1e4y36e r-1olvpj4 r-12ym1je"></div><div dir="auto" class="css-146c3p1 r-q4m81j r-b0mps" style="font-size:40px;line-height:50px">🥭</div></div><div class="css-g5y9jx r-1599tul r-kzbkwu r-3o4zer r-m611by"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-csbsxt r-1gkfh8e r-b88u0q">🍨<!-- --> <!-- -->Helados</div><div dir="auto" class="css-146c3p1 r-8akbws r-krxsd3 r-dnmrzs r-1qsk4np r-1udbk01 r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo r-1nrc83j" style="-webkit-line-clamp:2">Helado de mango vegano</div><div class="css-g5y9jx r-1awozwy r-18u37iz r-580adz r-1bymd8e"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:13px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div><div dir="auto" class="css-146c3p1 r-1g6q720 r-1enofrn r-1kfrs79">6 h 15 min</div></div></div></button><button aria-label="Añadir a favoritos" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-1awozwy r-6026j r-1ojx0r r-rs99b7 r-952q7k r-1777fci r-u8s1d r-3mc0re r-1yxedwg" style="width:31.5px;height:31.5px;border-top-left-radius:15.75px;border-top-right-radius:15.75px;border-bottom-right-radius:15.75px;border-bottom-left-radius:15.75px" type="button"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:15px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div></button></div><div class="css-g5y9jx r-14lw9ot r-y47klf r-952q7k" style="width:186px"><button aria-label="Sorbete de limón. 4 h 25 min. Fácil." role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-14lw9ot r-y47klf r-1udh08x" type="button"><div class="css-g5y9jx r-1awozwy r-1777fci r-1udh08x r-1njcn02" style="border-top-left-radius:0px;border-top-right-radius:0px;border-bottom-right-radius:0px;border-bottom-left-radius:0px;background-image:linear-gradient(135deg, rgba(110,193,232,1.00), rgba(205,235,248,1.00))"><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-1njcn02 r-rvvkzv r-r4sy7n r-7bouqp"></div><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-dixax5 r-1k9zyfm r-zmwll6 r-1ey2ra3"></div><div class="css-g5y9jx r-cpet4d r-u8s1d r-b7v2zw r-1hjwoze r-1e4y36e r-1olvpj4 r-12ym1je"></div><div dir="auto" class="css-146c3p1 r-q4m81j r-b0mps" style="font-size:40px;line-height:50px">🍋</div></div><div class="css-g5y9jx r-1599tul r-kzbkwu r-3o4zer r-m611by"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-csbsxt r-1gkfh8e r-b88u0q">🍨<!-- --> <!-- -->Helados</div><div dir="auto" class="css-146c3p1 r-8akbws r-krxsd3 r-dnmrzs r-1qsk4np r-1udbk01 r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo r-1nrc83j" style="-webkit-line-clamp:2">Sorbete de limón</div><div class="css-g5y9jx r-1awozwy r-18u37iz r-580adz r-1bymd8e"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:13px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div><div dir="auto" class="css-146c3p1 r-1g6q720 r-1enofrn r-1kfrs79">4 h 25 min</div></div></div></button><button aria-label="Añadir a favoritos" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-1awozwy r-6026j r-1ojx0r r-rs99b7 r-952q7k r-1777fci r-u8s1d r-3mc0re r-1yxedwg" style="width:31.5px;height:31.5px;border-top-left-radius:15.75px;border-top-right-radius:15.75px;border-bottom-right-radius:15.75px;border-bottom-left-radius:15.75px" type="button"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:15px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div></button></div><div class="css-g5y9jx r-14lw9ot r-y47klf r-952q7k" style="width:186px"><button aria-label="Sorbete de frutos rojos. 4 h 25 min. Fácil." role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-14lw9ot r-y47klf r-1udh08x" type="button"><div class="css-g5y9jx r-1awozwy r-1777fci r-1udh08x r-1njcn02" style="border-top-left-radius:0px;border-top-right-radius:0px;border-bottom-right-radius:0px;border-bottom-left-radius:0px;background-image:linear-gradient(135deg, rgba(110,193,232,1.00), rgba(205,235,248,1.00))"><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-1njcn02 r-rvvkzv r-r4sy7n r-7bouqp"></div><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-dixax5 r-1k9zyfm r-zmwll6 r-1ey2ra3"></div><div class="css-g5y9jx r-cpet4d r-u8s1d r-b7v2zw r-1hjwoze r-1e4y36e r-1olvpj4 r-12ym1je"></div><div dir="auto" class="css-146c3p1 r-q4m81j r-b0mps" style="font-size:40px;line-height:50px">🫐</div></div><div class="css-g5y9jx r-1599tul r-kzbkwu r-3o4zer r-m611by"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-csbsxt r-1gkfh8e r-b88u0q">🍨<!-- --> <!-- -->Helados</div><div dir="auto" class="css-146c3p1 r-8akbws r-krxsd3 r-dnmrzs r-1qsk4np r-1udbk01 r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo r-1nrc83j" style="-webkit-line-clamp:2">Sorbete de frutos rojos</div><div class="css-g5y9jx r-1awozwy r-18u37iz r-580adz r-1bymd8e"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:13px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div><div dir="auto" class="css-146c3p1 r-1g6q720 r-1enofrn r-1kfrs79">4 h 25 min</div></div></div></button><button aria-label="Añadir a favoritos" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-1awozwy r-6026j r-1ojx0r r-rs99b7 r-952q7k r-1777fci r-u8s1d r-3mc0re r-1yxedwg" style="width:31.5px;height:31.5px;border-top-left-radius:15.75px;border-top-right-radius:15.75px;border-bottom-right-radius:15.75px;border-bottom-left-radius:15.75px" type="button"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:15px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div></button></div><div class="css-g5y9jx r-14lw9ot r-y47klf r-952q7k" style="width:186px"><button aria-label="Granizado de limón. 3 h 15 min. Fácil." role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-14lw9ot r-y47klf r-1udh08x" type="button"><div class="css-g5y9jx r-1awozwy r-1777fci r-1udh08x r-1njcn02" style="border-top-left-radius:0px;border-top-right-radius:0px;border-bottom-right-radius:0px;border-bottom-left-radius:0px;background-image:linear-gradient(135deg, rgba(110,193,232,1.00), rgba(205,235,248,1.00))"><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-1njcn02 r-rvvkzv r-r4sy7n r-7bouqp"></div><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-dixax5 r-1k9zyfm r-zmwll6 r-1ey2ra3"></div><div class="css-g5y9jx r-cpet4d r-u8s1d r-b7v2zw r-1hjwoze r-1e4y36e r-1olvpj4 r-12ym1je"></div><div dir="auto" class="css-146c3p1 r-q4m81j r-b0mps" style="font-size:40px;line-height:50px">🧊</div></div><div class="css-g5y9jx r-1599tul r-kzbkwu r-3o4zer r-m611by"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-csbsxt r-1gkfh8e r-b88u0q">🍨<!-- --> <!-- -->Helados</div><div dir="auto" class="css-146c3p1 r-8akbws r-krxsd3 r-dnmrzs r-1qsk4np r-1udbk01 r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo r-1nrc83j" style="-webkit-line-clamp:2">Granizado de limón</div><div class="css-g5y9jx r-1awozwy r-18u37iz r-580adz r-1bymd8e"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:13px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div><div dir="auto" class="css-146c3p1 r-1g6q720 r-1enofrn r-1kfrs79">3 h 15 min</div></div></div></button><button aria-label="Añadir a favoritos" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-1awozwy r-6026j r-1ojx0r r-rs99b7 r-952q7k r-1777fci r-u8s1d r-3mc0re r-1yxedwg" style="width:31.5px;height:31.5px;border-top-left-radius:15.75px;border-top-right-radius:15.75px;border-bottom-right-radius:15.75px;border-bottom-left-radius:15.75px" type="button"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:15px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div></button></div><div class="css-g5y9jx r-14lw9ot r-y47klf r-952q7k" style="width:186px"><button aria-label="Brochetas de fruta con chocolate. 45 min. Fácil." role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-14lw9ot r-y47klf r-1udh08x" type="button"><div class="css-g5y9jx r-1awozwy r-1777fci r-1udh08x r-1njcn02" style="border-top-left-radius:0px;border-top-right-radius:0px;border-bottom-right-radius:0px;border-bottom-left-radius:0px;background-image:linear-gradient(135deg, rgba(255,111,97,1.00), rgba(255,197,189,1.00))"><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-1njcn02 r-rvvkzv r-r4sy7n r-7bouqp"></div><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-dixax5 r-1k9zyfm r-zmwll6 r-1ey2ra3"></div><div class="css-g5y9jx r-cpet4d r-u8s1d r-b7v2zw r-1hjwoze r-1e4y36e r-1olvpj4 r-12ym1je"></div><div dir="auto" class="css-146c3p1 r-q4m81j r-b0mps" style="font-size:40px;line-height:50px">🍡</div></div><div class="css-g5y9jx r-1599tul r-kzbkwu r-3o4zer r-m611by"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-csbsxt r-1gkfh8e r-b88u0q">🍓<!-- --> <!-- -->Frutas</div><div dir="auto" class="css-146c3p1 r-8akbws r-krxsd3 r-dnmrzs r-1qsk4np r-1udbk01 r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo r-1nrc83j" style="-webkit-line-clamp:2">Brochetas de fruta con chocolate</div><div class="css-g5y9jx r-1awozwy r-18u37iz r-580adz r-1bymd8e"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:13px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div><div dir="auto" class="css-146c3p1 r-1g6q720 r-1enofrn r-1kfrs79">45 min</div></div></div></button><button aria-label="Añadir a favoritos" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-1awozwy r-6026j r-1ojx0r r-rs99b7 r-952q7k r-1777fci r-u8s1d r-3mc0re r-1yxedwg" style="width:31.5px;height:31.5px;border-top-left-radius:15.75px;border-top-right-radius:15.75px;border-bottom-right-radius:15.75px;border-bottom-left-radius:15.75px" type="button"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:15px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div></button></div><div class="css-g5y9jx r-14lw9ot r-y47klf r-952q7k" style="width:186px"><button aria-label="Arroz con leche de coco y mango (mango sticky rice). 1 h 15 min. Media." role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-14lw9ot r-y47klf r-1udh08x" type="button"><div class="css-g5y9jx r-1awozwy r-1777fci r-1udh08x r-1njcn02" style="border-top-left-radius:0px;border-top-right-radius:0px;border-bottom-right-radius:0px;border-bottom-left-radius:0px;background-image:linear-gradient(135deg, rgba(255,111,97,1.00), rgba(255,197,189,1.00))"><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-1njcn02 r-rvvkzv r-r4sy7n r-7bouqp"></div><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-dixax5 r-1k9zyfm r-zmwll6 r-1ey2ra3"></div><div class="css-g5y9jx r-cpet4d r-u8s1d r-b7v2zw r-1hjwoze r-1e4y36e r-1olvpj4 r-12ym1je"></div><div dir="auto" class="css-146c3p1 r-q4m81j r-b0mps" style="font-size:40px;line-height:50px">🥭</div></div><div class="css-g5y9jx r-1599tul r-kzbkwu r-3o4zer r-m611by"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-csbsxt r-1gkfh8e r-b88u0q">🍓<!-- --> <!-- -->Frutas</div><div dir="auto" class="css-146c3p1 r-8akbws r-krxsd3 r-dnmrzs r-1qsk4np r-1udbk01 r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo r-1nrc83j" style="-webkit-line-clamp:2">Arroz con leche de coco y mango (mango sticky rice)</div><div class="css-g5y9jx r-1awozwy r-18u37iz r-580adz r-1bymd8e"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:13px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div><div dir="auto" class="css-146c3p1 r-1g6q720 r-1enofrn r-1kfrs79">1 h 15 min</div></div></div></button><button aria-label="Añadir a favoritos" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-1awozwy r-6026j r-1ojx0r r-rs99b7 r-952q7k r-1777fci r-u8s1d r-3mc0re r-1yxedwg" style="width:31.5px;height:31.5px;border-top-left-radius:15.75px;border-top-right-radius:15.75px;border-bottom-right-radius:15.75px;border-bottom-left-radius:15.75px" type="button"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:15px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div></button></div><div class="css-g5y9jx r-14lw9ot r-y47klf r-952q7k" style="width:186px"><button aria-label="Mazamorra morada. 3 h. Media." role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-14lw9ot r-y47klf r-1udh08x" type="button"><div class="css-g5y9jx r-1awozwy r-1777fci r-1udh08x r-1njcn02" style="border-top-left-radius:0px;border-top-right-radius:0px;border-bottom-right-radius:0px;border-bottom-left-radius:0px;background-image:linear-gradient(135deg, rgba(201,106,69,1.00), rgba(235,183,156,1.00))"><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-1njcn02 r-rvvkzv r-r4sy7n r-7bouqp"></div><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-dixax5 r-1k9zyfm r-zmwll6 r-1ey2ra3"></div><div class="css-g5y9jx r-cpet4d r-u8s1d r-b7v2zw r-1hjwoze r-1e4y36e r-1olvpj4 r-12ym1je"></div><div dir="auto" class="css-146c3p1 r-q4m81j r-b0mps" style="font-size:40px;line-height:50px">🍇</div></div><div class="css-g5y9jx r-1599tul r-kzbkwu r-3o4zer r-m611by"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-csbsxt r-1gkfh8e r-b88u0q">🪅<!-- --> <!-- -->Clásicos</div><div dir="auto" class="css-146c3p1 r-8akbws r-krxsd3 r-dnmrzs r-1qsk4np r-1udbk01 r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo r-1nrc83j" style="-webkit-line-clamp:2">Mazamorra morada</div><div class="css-g5y9jx r-1awozwy r-18u37iz r-580adz r-1bymd8e"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:13px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div><div dir="auto" class="css-146c3p1 r-1g6q720 r-1enofrn r-1kfrs79">3 h</div></div></div></button><button aria-label="Añadir a favoritos" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-1awozwy r-6026j r-1ojx0r r-rs99b7 r-952q7k r-1777fci r-u8s1d r-3mc0re r-1yxedwg" style="width:31.5px;height:31.5px;border-top-left-radius:15.75px;border-top-right-radius:15.75px;border-bottom-right-radius:15.75px;border-bottom-left-radius:15.75px" type="button"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:15px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div></button></div><div class="css-g5y9jx r-14lw9ot r-y47klf r-952q7k" style="width:186px"><button aria-label="Trufas de dátiles y cacao. 50 min. Fácil." role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-14lw9ot r-y47klf r-1udh08x" type="button"><div class="css-g5y9jx r-1awozwy r-1777fci r-1udh08x r-1njcn02" style="border-top-left-radius:0px;border-top-right-radius:0px;border-bottom-right-radius:0px;border-bottom-left-radius:0px;background-image:linear-gradient(135deg, rgba(95,191,178,1.00), rgba(198,237,232,1.00))"><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-1njcn02 r-rvvkzv r-r4sy7n r-7bouqp"></div><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-dixax5 r-1k9zyfm r-zmwll6 r-1ey2ra3"></div><div class="css-g5y9jx r-cpet4d r-u8s1d r-b7v2zw r-1hjwoze r-1e4y36e r-1olvpj4 r-12ym1je"></div><div dir="auto" class="css-146c3p1 r-q4m81j r-b0mps" style="font-size:40px;line-height:50px">🟤</div></div><div class="css-g5y9jx r-1599tul r-kzbkwu r-3o4zer r-m611by"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-csbsxt r-1gkfh8e r-b88u0q">❄️<!-- --> <!-- -->Sin horno</div><div dir="auto" class="css-146c3p1 r-8akbws r-krxsd3 r-dnmrzs r-1qsk4np r-1udbk01 r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo r-1nrc83j" style="-webkit-line-clamp:2">Trufas de dátiles y cacao</div><div class="css-g5y9jx r-1awozwy r-18u37iz r-580adz r-1bymd8e"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:13px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div><div dir="auto" class="css-146c3p1 r-1g6q720 r-1enofrn r-1kfrs79">50 min</div></div></div></button><button aria-label="Añadir a favoritos" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-1awozwy r-6026j r-1ojx0r r-rs99b7 r-952q7k r-1777fci r-u8s1d r-3mc0re r-1yxedwg" style="width:31.5px;height:31.5px;border-top-left-radius:15.75px;border-top-right-radius:15.75px;border-bottom-right-radius:15.75px;border-bottom-left-radius:15.75px" type="button"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:15px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div></button></div><div class="css-g5y9jx r-14lw9ot r-y47klf r-952q7k" style="width:186px"><button aria-label="Tarta fría de mango y coco. 4 h 25 min. Media." role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-14lw9ot r-y47klf r-1udh08x" type="button"><div class="css-g5y9jx r-1awozwy r-1777fci r-1udh08x r-1njcn02" style="border-top-left-radius:0px;border-top-right-radius:0px;border-bottom-right-radius:0px;border-bottom-left-radius:0px;background-image:linear-gradient(135deg, rgba(95,191,178,1.00), rgba(198,237,232,1.00))"><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-1njcn02 r-rvvkzv r-r4sy7n r-7bouqp"></div><div class="css-g5y9jx r-1naamh8 r-cpet4d r-u8s1d r-dixax5 r-1k9zyfm r-zmwll6 r-1ey2ra3"></div><div class="css-g5y9jx r-cpet4d r-u8s1d r-b7v2zw r-1hjwoze r-1e4y36e r-1olvpj4 r-12ym1je"></div><div dir="auto" class="css-146c3p1 r-q4m81j r-b0mps" style="font-size:40px;line-height:50px">🥭</div></div><div class="css-g5y9jx r-1599tul r-kzbkwu r-3o4zer r-m611by"><div dir="auto" class="css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-1iln25a r-csbsxt r-1gkfh8e r-b88u0q">❄️<!-- --> <!-- -->Sin horno</div><div dir="auto" class="css-146c3p1 r-8akbws r-krxsd3 r-dnmrzs r-1qsk4np r-1udbk01 r-1whjwjp r-jfcjjc r-a023e6 r-b88u0q r-hjklzo r-1nrc83j" style="-webkit-line-clamp:2">Tarta fría de mango y coco</div><div class="css-g5y9jx r-1awozwy r-18u37iz r-580adz r-1bymd8e"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:13px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div><div dir="auto" class="css-146c3p1 r-1g6q720 r-1enofrn r-1kfrs79">4 h 25 min</div></div></div></button><button aria-label="Añadir a favoritos" role="button" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-1awozwy r-6026j r-1ojx0r r-rs99b7 r-952q7k r-1777fci r-u8s1d r-3mc0re r-1yxedwg" style="width:31.5px;height:31.5px;border-top-left-radius:15.75px;border-top-right-radius:15.75px;border-bottom-right-radius:15.75px;border-bottom-left-radius:15.75px" type="button"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:15px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div></button></div></div></div></div><div dir="auto" class="css-146c3p1 r-1l2mns8 r-1grwqd5 r-1kfrs79 r-fyomxp r-q4m81j">Hecho con cariño y mucho azúcar · Dulce Recetario</div></div></div><!--/$--></div></div><div class="css-g5y9jx r-1awozwy r-1d2f490 r-3pj75a r-5t7p9m r-12vffkv r-u8s1d r-zchlnj r-ipm5af r-1ym3atv"><div class="css-g5y9jx r-1awozwy r-14lw9ot r-1mh7vol r-cpet4d r-1rf8fdq r-1r2dvoc r-18u37iz r-f4gmv6 r-1wtj0ep r-1eey0nk r-1yd117h r-qi0n3 r-1pyaxff r-13qz1uu"><div class="css-g5y9jx r-1awozwy r-18u37iz r-1wbh5a2 r-1cmwbt1"><div dir="auto" class="css-146c3p1 r-1x35g6 r-vrz42v">🍰</div><div dir="auto" class="css-146c3p1 r-1whjwjp r-jfcjjc r-1b6yd1w r-b88u0q r-afbznj">Dulce Recetario</div></div><div class="css-g5y9jx r-1awozwy r-18u37iz r-9aw3ui"><a href="/" role="tab" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-1awozwy r-cpet4d r-18u37iz r-ojf8lh r-1s5swlz r-gu64tb r-1g461ai"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:17px;color:rgba(255,255,255,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div><div dir="auto" class="css-146c3p1 r-1b43r93 r-b88u0q r-jwli3a">Inicio</div></a><a href="/recetas" role="tab" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-1awozwy r-cpet4d r-18u37iz r-ojf8lh r-1s5swlz r-gu64tb"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:17px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div><div dir="auto" class="css-146c3p1 r-1g6q720 r-1b43r93 r-b88u0q">Recetas</div></a><a href="/favoritos" role="tab" tabindex="0" class="css-g5y9jx r-1loqt21 r-1otgn73 r-1awozwy r-cpet4d r-18u37iz r-ojf8lh r-1s5swlz r-gu64tb"><div dir="auto" class="css-146c3p1 r-lrvibr" style="font-size:17px;color:rgba(122,101,88,1.00);font-family:ionicons;font-weight:normal;font-style:normal"></div><div dir="auto" class="css-146c3p1 r-1g6q720 r-1b43r93 r-b88u0q">Favoritos</div></a></div></div></div></div><!--/$--></div></div></div></div><!--/$--></div><!--/$--></div><style id="expo-generated-fonts">@font-face{font-family:"ionicons";src:url("/assets/node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Ionicons.b4eb097d35f44ed943676fd56f6bdc51.ttf")}</style><script defer="" src="/_expo/static/js/web/__expo-metro-runtime-a75cbb0a3bb0b930e7b6db73a09a7b53.js"></script><script defer="" src="/_expo/static/js/web/_layout-a02850c34f47626ca3d5dd73c7155dd0.js"></script><script defer="" src="/_expo/static/js/web/_layout-e57d5d44d6512efd1a354f0e43592c4f.js"></script><script defer="" src="/_expo/static/js/web/index-dfe6e37b023a952a648189bebaaa052c.js"></script><script defer="" src="/_expo/static/js/web/__common-858af831356c0d637b9e41b64d05d886.js"></script><script defer="" src="/_expo/static/js/web/entry-e82b9f2dbf117f65197b681d0c9c87fe.js"></script><script id="_R_">globalThis.__EXPO_ROUTER_HYDRATE__=true;</script></body></html>
