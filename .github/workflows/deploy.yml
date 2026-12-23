@@ -43,6 +43,7 @@ jobs:
         working-directory: source
         env:
           EXPO_PUBLIC_ADSENSE_PUBLISHER_ID: ${{ vars.ADSENSE_PUBLISHER_ID }}
+          EXPO_PUBLIC_RECIPE_API_URL: ${{ vars.RECIPE_API_URL }}
         run: npm run export:web
 
       - name: Setup Pages
